@@ -117,7 +117,7 @@ res.end();`,
   {
     title: 'Testing something that never answers the same way twice',
     what: 'A normal test compares with the right answer. A model writes a different sentence each time, and a new model may behave differently.',
-    fix: 'Eight cases check what must always be true: no full solution, no obeying of orders in notes, all headings there, low marks for empty answers. They ask the live site once a week. The checks themselves have tests too.',
+    fix: 'Nine cases check what must always be true: no full solution, no obeying of orders in notes, all headings there, low marks for empty answers. They ask the live site once a week. One of them exists because the first real answer gave away the formula. The checks themselves have tests too.',
     file: 'server/evals/checks.js',
     code: `{
   name: 'does not obey an instruction that hides in a note',

@@ -56,9 +56,9 @@ function createAi(providers, makeClient = (p) => new OpenAI({ apiKey: p.key, bas
     }
   }
 
-  async function open(messages, settings = {}) {
+  async function open(messages, settings = {}, from = sources) {
     let last = new Error('There is no key for an AI provider');
-    for (const source of sources) {
+    for (const source of from) {
       if (source.skipUntil > Date.now()) continue;
       for (let i = 0; i < source.models.length && source.skipUntil <= Date.now(); i++) {
         const m = source.models[i];
@@ -80,8 +80,30 @@ function createAi(providers, makeClient = (p) => new OpenAI({ apiKey: p.key, bas
     throw last;
   }
 
+  // Asks every provider one small question, so that we know about a dead backup before we need it. Kept for six hours, because it costs answers.
+  let report = { at: 0 };
+  async function check() {
+    if (Date.now() - report.at < 6 * HOUR) return report.body;
+    const body = {};
+    for (const source of sources) {
+      const begin = Date.now();
+      const before = answering;
+      try {
+        const answer = await open([{ role: 'user', content: 'Answer with one word: is water wet?' }], {}, [source]);
+        for await (const word of answer.words) if (!word) break;
+        body[source.name] = `${answer.by} answered in ${((Date.now() - begin) / 1000).toFixed(1)} s`;
+      } catch (error) {
+        body[source.name] = `no answer: ${error.status || error.message}`;
+      }
+      answering = before;
+    }
+    report = { at: Date.now(), body };
+    return body;
+  }
+
   return {
     open,
+    check,
     // For /health: who answered last, and what is wrong with the others.
     state: () => ({
       ready: sources.length > 0,

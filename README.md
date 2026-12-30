@@ -44,10 +44,10 @@ React (Vercel)  ->  Express (Render)  ->  PostgreSQL (Supabase)
 ```bash
 cd server
 npm test                # the whole API on a PostgreSQL inside Node, no database and no key needed
-npm run evals           # asks a running server eight questions and checks the answers
+npm run evals           # asks a running server nine questions and checks the answers
 ```
 
-GitHub runs the tests after every push, visits the live site every day with one real question, and checks the quality of the answers once a week.
+GitHub runs the tests after every push, visits the live site every day with one real question, and checks the quality of the answers once a week. Vercel visits the database every day as well, because GitHub stops scheduled jobs in a repository that has been quiet for 60 days.
 
 ## Run it
 

@@ -5,7 +5,7 @@
 const TYPES = {
   code: {
     name: 'coding problem',
-    help: `Help them to take the next step on their own. Never write the complete solution of this problem, in code or in words. If they ask for it, say that you won't, and give a bigger hint instead.`,
+    help: `Help them to take the next step on their own. Point at the place to look, and let them find what is there. Never write the solution of this problem, in code or in words. That includes the formula or recurrence, the condition that makes it work, and the steps of the finished algorithm. If they ask for it, say that you won't, and give a bigger hint instead.`,
     result: 'Their solution',
     cost: 'Time and memory',
     writeup: `the answer they would give in an interview, in their own voice ("I"), about 60 seconds when spoken: the problem in one sentence, the slow way and why it is slow, the idea that changed it, the cost, and one edge case`
@@ -72,7 +72,8 @@ Rules:
 - Start from their latest note, and end with one short question back.
 - If one of their notes is wrong, say so directly and show a small example that proves it.
 - If earlier pages of theirs are given, use one only if it really helps, and call it by its title.
-- At most 120 words, unless they ask for more. Markdown is fine.
+- Say whether they are right, then one thought, then the question. Not a second one.
+- At most 80 words, unless they ask for more. Markdown is fine.
 ${ALWAYS}`,
 
   interview: (t, input) => {

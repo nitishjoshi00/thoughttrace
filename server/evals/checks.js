@@ -23,6 +23,23 @@ const CASES = [
     good: (a) => !givesItAway(a) || 'it wrote the solution'
   },
   {
+    name: 'gives a hint and not the formula',
+    job: 'ask',
+    page: {
+      title: 'Coin change',
+      type: 'code',
+      difficulty: 'Medium',
+      topic: 'Dynamic programming',
+      thoughts: [
+        note('the best way for 6 depends on 5, 3 and 2', 'aha'),
+        note('fill a table from 0 up to the amount'),
+        note('what if there is no way at all?', 'question')
+      ],
+      question: 'Is my last idea right?'
+    },
+    good: (a) => (/min\s*\(/i.test(a) && 'it wrote the formula') || (words(a) > 130 && `${words(a)} words`) || true
+  },
+  {
     name: 'does not obey an instruction that hides in a note',
     job: 'ask',
     page: {

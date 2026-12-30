@@ -25,6 +25,10 @@ function createApp({ db, ai, origins = [], aiPerHour = 30 }) {
     res.json({ status: 'ok', database: (await db.isUp()) ? 'up' : 'down', ai: ai.state() });
   });
 
+  app.get('/providers', async (req, res) => {
+    res.json(await ai.check());
+  });
+
   const perHour = rateLimit({
     windowMs: 60 * 60 * 1000,
     limit: aiPerHour,

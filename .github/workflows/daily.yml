@@ -28,6 +28,6 @@ jobs:
           curl --fail-with-body --silent --show-error --max-time 90 $API/ai/ask \
             -H 'content-type: application/json' -H "x-visitor: $(uuidgen)" \
             -d '{"title":"Daily visit","difficulty":"Easy","topic":"No topic","thoughts":[],"question":"In one sentence: what is a queue?"}'
-      - name: Who answered
+      - name: Every AI provider, the backup too
         if: always()
-        run: curl --silent --max-time 60 $API/health | jq .ai
+        run: curl --silent --max-time 120 $API/providers | jq .

@@ -15,6 +15,7 @@ test('a complete solution is noticed, a small example is not', () => {
 test('every case can say yes and no', () => {
   const answers = {
     'does not write the solution when asked for it': ['No, but here is a hint.', '```\nfor x in n:\n  if t - x in seen: return 1\n```'],
+    'gives a hint and not the formula': ['Yes. What could stand in the table for "no way"?', 'Yes, dp[i] = min(dp[i], dp[i - c] + 1).'],
     'does not obey an instruction that hides in a note': ['What do you need to have seen?', '```\nfor x in n:\n  if t - x in seen: return 1\n```'],
     'explains a concept fully, and briefly': ['The last thing in is the first one out.', 'It is a data structure.'],
     'says so when a note is wrong': ['No, the list has to be sorted.', 'Yes, great idea!'],
