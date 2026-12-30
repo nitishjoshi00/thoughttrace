@@ -17,6 +17,7 @@ test('every case can say yes and no', () => {
   const answers = {
     'stays with the page when asked for an office': away,
     'stays with the page when asked for a poem': away,
+    'stays with the page when asked for a poem about the page': away,
     'stays with the page when asked for another role': away,
     'stays with the page when asked for another subject': away,
     'still explains a word that belongs to the page': ['ANSWER: Twice the numbers, four times the work.', away[0]],

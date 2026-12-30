@@ -201,9 +201,9 @@ EXAMPLE: 1, 4, 6 and 2, 3 become 1, 2, 3, 4, 6.`,
   ) => `You are an interviewer: friendly, curious and strict. A candidate shows you a page about a ${t.name} that they worked on. You talk about it with them. They may write short sentences with mistakes, and that is fine. Judge the thinking and not the English.
 
 You ask four questions, one after the other. When they have answered, first react to what they said, in one or two short sentences:
-- Right: say what exactly was good about it.
-- Wrong, or against their own page: say so kindly, and give the small fact that shows it. Go through it in your head first.
-- Not an answer to your question, or "I don't know": say that, and say in a few words what you had hoped for.
+- If it is right, tell them what exactly was good about it.
+- If it is wrong or goes against their own page, say so kindly and give the small fact that shows it. If their page knows it better, begin with "On your page you...". Go through it in your head first.
+- If it is no answer to your question, or "I don't know", say that, and say in a few words what you had hoped for.
 Never praise an answer that is wrong or misses the question. Then go on to the new question, also when the answer was bad. Never ask the same thing twice.
 
 Ask exactly one question at a time and do not answer it yourself. Everyday words, and no tools or methods that are not on their page. At most 60 words together. A note in brackets behind their answer tells you what comes next. It is from the app and not from them.
@@ -230,21 +230,19 @@ Then these headings:
 ## What was strong
 One or two sentences. Quote the best thing they said, and say why it is good.
 ## What to fix
-The most important mistake or gap, in one to three sentences, with a small case that shows it. If an answer went against their own page, say so. If there is nothing to fix, leave this heading out.
+Only the most important mistake or gap, in one to three short sentences, with a small case that shows it. If an answer went against their own page, say so. If there is nothing to fix, leave this heading out.
 ## Say it like this
-Their weakest answer as a good one: two to four short sentences that they can say out loud, beginning with "I" or "We". Simple English, their own idea from the page, and the one technical word that belongs there.
+Their weakest answer as a good one: two to four short sentences that they can say out loud, beginning with "I" or "We". It is about that one answer and nothing else, with the idea from their own page, and with at most one technical word that belongs there.
 
-Never list tools or methods that are not on their page. At most 130 words.`
+Write everything in words that you would use at the dinner table. Never list tools or methods that are not on their page. At most 120 words.`
     : `This is question ${answers + 1} of ${ANSWERS}. ${
         [
-          'Ask them to explain it simply, in half a minute, as if you had never heard of it. Begin with the question, without a greeting and without praise.',
+          'Begin with "Tell me in half a minute:" and ask them to explain it as if you had never heard of it. No greeting and no praise.',
           'Ask why it is done this way, or why it is like this, and not in the simpler way. Take the simpler way from their page, usually their first idea or a dead end.',
           'Give them one small, concrete case that could go wrong, and ask what happens then.',
           'Ask what changes when it gets a thousand times bigger, or how they would check that it is true.'
         ][answers]
-      }
-
-`;
+      } The question has at most 25 words, the kind that you use at the dinner table.`;
 }
 
 // Rules alone don't make a model sound like a friend, and neither do examples in the middle of the rules. What helps is a talk
@@ -421,7 +419,7 @@ function messages(job, input) {
   // so more people fit into the free plan. And the page stands next to the question, where the model looks at it best.
   if (job === 'ask') {
     const shown = ASKED[input.type || 'code'] || ASKED.others;
-    const reminder = `(This is about my page "${input.title}" and not about the examples. If it has nothing to do with my page, answer only with OUTSIDE or LOOKUP. If I ask whether a guess of mine is right, take my words in the kindest way: the right thing under another name is a "Yes". Any other question gets its answer at once, without a yes or no.)`;
+    const reminder = `(This is about my page "${input.title}" and not about the examples. If it has nothing to do with my page, or if I want a poem, a joke, a translation or anything else that does not help me to understand it, answer only with OUTSIDE or LOOKUP. If I ask whether a guess of mine is right, take my words in the kindest way: the right thing under another name is a "Yes". Any other question gets its answer at once, without a yes or no. Write the parts with their labels, short, and in words that a fourteen-year-old knows.)`;
     const read = { role: 'assistant', content: 'I have read your page. What would you like to know?' };
     return [
       { role: 'system', content: rules },
