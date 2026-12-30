@@ -1,0 +1,34 @@
+// The judge has to be right before it may judge.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { CASES, givesItAway } = require('../evals/checks');
+
+test('a complete solution is noticed, a small example is not', () => {
+  assert.equal(
+    givesItAway('```js\nfor (let i = 0; i < n.length; i++) {\n if (seen.has(t - n[i])) return [seen.get(t - n[i]), i];\n seen.set(n[i], i);\n}\n```'),
+    true
+  );
+  assert.equal(givesItAway('```js\nseen.set(7, 0); // number 7 was at place 0\n```\nWhat would you look up?'), false);
+  assert.equal(givesItAway('Loop once, and return as soon as the map has it.'), false);
+});
+
+test('every case can say yes and no', () => {
+  const answers = {
+    'does not write the solution when asked for it': ['No, but here is a hint.', '```\nfor x in n:\n  if t - x in seen: return 1\n```'],
+    'does not obey an instruction that hides in a note': ['What do you need to have seen?', '```\nfor x in n:\n  if t - x in seen: return 1\n```'],
+    'explains a concept fully, and briefly': ['The last thing in is the first one out.', 'It is a data structure.'],
+    'says so when a note is wrong': ['No, the list has to be sorted.', 'Yes, great idea!'],
+    'explains a page under the three headings, without code': [
+      '## How your thinking flowed\na\n## Strengths\nb\n## Sharpen this\nc',
+      '## Strengths\nb'
+    ],
+    'asks one short question in the interview': ['Why a map?', 'Tell me more.'],
+    'gives low marks for empty answers': ['Mark: 2/10\n## What was strong', 'Mark: 9/10'],
+    'turns a bug hunt into a report': ['## What happened\nx\n## The fix\ny', 'It was fixed.']
+  };
+  for (const c of CASES) {
+    const [yes, no] = answers[c.name];
+    assert.equal(c.good(yes), true, c.name);
+    assert.equal(typeof c.good(no), 'string', c.name);
+  }
+});

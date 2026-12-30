@@ -1,5 +1,6 @@
-# The free database pauses after a week in which nobody asked it anything. That happened once, and the site was empty.
-# So this job asks for one small thing every day. If the database or the AI is not there, the job fails and GitHub sends a mail.
+# The first version died without telling anybody: the free database pauses after a week in which nobody asks it anything,
+# and the key of the AI was refused. So this job visits every day and asks the AI one real question.
+# If anything is missing, the job fails and GitHub sends a mail.
 name: Daily visit
 
 on:
@@ -10,12 +11,23 @@ on:
 permissions:
   contents: read
 
+env:
+  API: https://thoughttrace.onrender.com
+
 jobs:
   visit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - name: Ask the server how it is
+      - name: The server and the database
         run: |
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 15 --max-time 90 https://thoughttrace.onrender.com/health | tee health.json
-          jq -e '.database == "up" and .ai.ready' health.json
+          curl --fail --silent --show-error --retry 6 --retry-all-errors --retry-delay 15 --max-time 90 $API/health | tee health.json
+          jq -e '.database == "up"' health.json
+      - name: The AI
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 90 $API/ai/ask \
+            -H 'content-type: application/json' -H "x-visitor: $(uuidgen)" \
+            -d '{"title":"Daily visit","difficulty":"Easy","topic":"No topic","thoughts":[],"question":"In one sentence: what is a queue?"}'
+      - name: Who answered
+        if: always()
+        run: curl --silent --max-time 60 $API/health | jq .ai

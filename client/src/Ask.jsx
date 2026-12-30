@@ -1,8 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { ask, clearTalk, stopAi, talkOf } from './notebook';
+import { Link } from 'react-router-dom';
+import { ask, clearTalk, rate, stopAi, talkOf } from './notebook';
+import { typeOf } from './types';
 import Icon from './Icon';
 import Working from './Working';
+
+/** The older pages that the AI was given with the question. */
+function Used({ ids, book }) {
+  const pages = ids.map((id) => book.problems.find((p) => p.id === id)).filter(Boolean);
+  if (!pages.length) return null;
+  return (
+    <p className="used">
+      It also looked at{' '}
+      {pages.map((p, i) => (
+        <span key={p.id}>
+          {i > 0 && ' and '}
+          <Link to={`/problem/${p.id}`}>{p.title}</Link>
+        </span>
+      ))}
+    </p>
+  );
+}
 
 /** A talk with the AI about this page. It sees the notes, and it doesn't give the solution away. */
 export default function Ask({ book, problem }) {
@@ -10,12 +29,11 @@ export default function Ask({ book, problem }) {
   const end = useRef(null);
   const talk = talkOf(book, problem);
   const live = book.live[`${problem.id}/ask`] || {};
-  const quick = [
-    'Give me a small hint',
-    problem.thoughts.length ? 'What am I missing?' : 'How could I start?',
-    problem.thoughts.length && 'Is my last idea right?',
-    problem.solution ? 'Check my solution' : 'How fast must it be?'
-  ].filter(Boolean);
+  const type = typeOf(problem);
+  const quick = problem.thoughts.length
+    ? [...type.quick.slice(0, 3), problem.solution ? type.check : type.quick[3]]
+    : ['How could I start?', type.quick[0]];
+  const last = talk.at(-1);
 
   useEffect(() => {
     if (talk.length || live.busy) end.current?.scrollIntoView({ block: 'nearest', behavior: live.text ? 'auto' : 'smooth' });
@@ -32,14 +50,32 @@ export default function Ask({ book, problem }) {
         {!talk.length && !live.question && (
           <div className="hello">
             <h2>Stuck? Ask.</h2>
-            <p>The AI reads this page before it answers. It explains things and gives hints, but it won't write the solution for you.</p>
+            <p>The AI reads this page before it answers. It asks good questions and gives hints, but it won't do the thinking for you.</p>
           </div>
         )}
         {talk.map((m, i) => (
           <div key={i} className={`says ${m.who}`}>
             {m.who === 'ai' ? <ReactMarkdown>{m.text}</ReactMarkdown> : <p>{m.text}</p>}
+            {m.used && <Used ids={m.used} book={book} />}
           </div>
         ))}
+        {last?.answer && !live.busy && !live.question && (
+          <p className="rate">
+            {last.good === undefined ? (
+              <>
+                Did that help?{' '}
+                <button type="button" className="link" onClick={() => rate(problem, last, true)}>
+                  Yes
+                </button>{' '}
+                <button type="button" className="link" onClick={() => rate(problem, last, false)}>
+                  No
+                </button>
+              </>
+            ) : (
+              'Thanks, that is counted.'
+            )}
+          </p>
+        )}
         {live.question && (
           <div className="says you">
             <p>{live.question}</p>
@@ -84,7 +120,7 @@ export default function Ask({ book, problem }) {
             maxLength={1000}
             value={text}
             aria-label="Your question"
-            placeholder="Ask about this problem"
+            placeholder="Ask about this page"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {

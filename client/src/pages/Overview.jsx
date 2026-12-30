@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { link } from '../notebook';
-import { count, KINDS, kindOf } from '../words';
+import { forgetEverything, link, putIn, toast } from '../notebook';
+import { typeOf } from '../types';
+import { asMarkdown, count, download, KINDS, kindOf } from '../words';
 
 const DAY = 864e5;
 const day = (date) => new Date(date).toLocaleDateString('en-CA'); // 2026-12-30, in the time of the reader
@@ -48,10 +49,10 @@ function Weeks({ thoughts }) {
   );
 }
 
-export default function Overview({ book }) {
+/** Everything about whose notes these are: take them along, bring them back, or have them deleted. */
+function Data({ problems }) {
   const [copied, setCopied] = useState(false);
-  const { problems } = book;
-  const thoughts = problems.flatMap((p) => p.thoughts);
+  const [sure, setSure] = useState(false);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link());
@@ -60,9 +61,77 @@ export default function Overview({ book }) {
       prompt('Copy this link', link());
     }
   };
+  const bring = async (e) => {
+    try {
+      const n = putIn(JSON.parse(await e.target.files[0].text()));
+      toast(n ? `${count(n, 'page')} added.` : 'All of these pages are already here.');
+    } catch {
+      toast("This file isn't a notebook.");
+    }
+    e.target.value = '';
+  };
+  const forget = async () => {
+    try {
+      await forgetEverything();
+      toast('Everything is deleted, here and on the server.');
+    } catch {
+      toast("The server doesn't answer, so nothing was deleted. Try again in a minute.");
+    }
+    setSure(false);
+  };
+  return (
+    <section className="carry">
+      <h2>Your notes are yours</h2>
+      <p>There is no account. Your notebook belongs to this browser. The private link opens it on another device too, so keep it to yourself.</p>
+      <p>
+        When you ask the AI, your page goes to a free model of another company, and that company may keep it. Leave out passwords, names, and the code
+        of your employer.
+      </p>
+      <p className="choose">
+        <button type="button" className="btn plain" onClick={copy}>
+          {copied ? 'Copied' : 'Copy my private link'}
+        </button>
+        {problems.length > 0 && (
+          <>
+            <button type="button" className="link" onClick={() => download('thoughttrace.md', problems.map(asMarkdown).join('\n\n\n'))}>
+              Download as text
+            </button>
+            <button type="button" className="link" onClick={() => download('thoughttrace.json', JSON.stringify(problems, null, 2))}>
+              Download as a backup
+            </button>
+          </>
+        )}
+        <label className="link">
+          <input type="file" accept="application/json,.json" className="sr" onChange={bring} />
+          Bring a backup in
+        </label>
+        {problems.length > 0 && !sure && (
+          <button type="button" className="link" onClick={() => setSure(true)}>
+            Delete everything
+          </button>
+        )}
+      </p>
+      {sure && (
+        <p className="choose">
+          <b>This deletes {count(problems.length, 'page')} for good, on the server too.</b>
+          <button type="button" className="btn" onClick={forget}>
+            Delete it all
+          </button>
+          <button type="button" className="link" onClick={() => setSure(false)}>
+            Keep it
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}
+
+export default function Overview({ book }) {
+  const { problems } = book;
+  const thoughts = problems.flatMap((p) => p.thoughts);
   const lists = [
     ['What you wrote', KINDS.map((k) => [k.name, thoughts.filter((t) => kindOf(t) === k).length, k.id.replace(' ', '-')]).filter(([, n]) => n)],
-    ['Difficulty', most(problems, (p) => p.difficulty)],
+    ['Kinds of pages', most(problems, (p) => typeOf(p).name)],
     ['Topics', most(problems, (p) => p.topic)]
   ];
   return (
@@ -107,13 +176,7 @@ export default function Overview({ book }) {
           </div>
         </>
       )}
-      <section className="carry">
-        <h2>Take it with you</h2>
-        <p>There is no account. Your notebook belongs to this browser. This link opens it on another device too, so keep it to yourself.</p>
-        <button type="button" className="btn plain" onClick={copy}>
-          {copied ? 'Copied' : 'Copy my private link'}
-        </button>
-      </section>
+      <Data problems={problems} />
     </div>
   );
 }

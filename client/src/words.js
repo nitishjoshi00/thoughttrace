@@ -1,4 +1,6 @@
 // Small helpers that turn things into words.
+import { typeOf } from './types';
+
 export const KINDS = [
   { id: 'idea', name: 'Idea', mark: '' },
   { id: 'question', name: 'Question', mark: '?' },
@@ -30,15 +32,28 @@ export function fromLink(text) {
 }
 
 export function asMarkdown(p) {
+  const t = typeOf(p);
+  const thought = (x, i) => `${i + 1}. ${x.kind && x.kind !== 'idea' ? `(${kindOf(x).name.toLowerCase()}) ` : ''}${x.raw_thought}`;
+  const result = /[;{}()]\n|=>/.test(p.solution || '') ? `\`\`\`\n${p.solution}\n\`\`\`` : p.solution;
   return [
     `# ${p.title}`,
-    `${p.difficulty}, ${p.topic}`,
+    [t.name, t.id === 'code' && p.difficulty, p.topic].filter(Boolean).join(', '),
     p.statement && `## The task\n\n${p.statement}`,
-    p.thoughts.length &&
-      `## My thoughts\n\n${p.thoughts.map((t, i) => `${i + 1}. ${t.kind && t.kind !== 'idea' ? `(${kindOf(t).name.toLowerCase()}) ` : ''}${t.raw_thought}`).join('\n')}`,
-    p.solution && `## My solution\n\n\`\`\`\n${p.solution}\n\`\`\`${p.cost ? `\n\n${p.cost}` : ''}`,
-    p.reconstruction
+    p.thoughts.length && `## My thoughts\n\n${p.thoughts.map(thought).join('\n')}`,
+    p.solution && `## ${t.result[0]}\n\n${result}`,
+    p.cost && `${t.result[2]} ${p.cost}`,
+    p.reconstruction,
+    p.writeup && `---\n\n${p.writeup}`
   ]
     .filter(Boolean)
     .join('\n\n');
+}
+
+/** Hands the reader a file, without asking any server. */
+export function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

@@ -2,10 +2,11 @@
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 export class ApiError extends Error {
-  constructor(message, status, code) {
+  constructor(message, status, data) {
     super(message);
     this.status = status;
-    this.code = code;
+    this.code = data?.code;
+    this.messages = data?.messages; // what the AI would have been told, for a model in the browser
   }
   // Nobody answered, too many requests, or the database is away: the same request may work later.
   get later() {
@@ -27,7 +28,7 @@ async function call(visitor, method, path, body, signal) {
   }
   if (!res.ok) {
     const data = await res.json().catch(() => null);
-    throw new ApiError(data?.error || `The server answered ${res.status}`, res.status, data?.code);
+    throw new ApiError(data?.error || `The server answered ${res.status}`, res.status, data);
   }
   return res;
 }
@@ -53,7 +54,10 @@ export async function stream(visitor, path, body, onText, stop) {
   } catch {
     if (!stop.aborted) throw new ApiError('The answer broke off halfway. Ask again.');
   }
-  return text.trim();
+  const used = (res.headers.get('x-looked-at') || '').split(',').filter(Boolean);
+  return { text: text.trim(), answer: res.headers.get('x-answer'), ...(used.length && { used }) };
 }
 
 export const health = () => request(null, 'GET', '/health');
+export const stats = () => request(null, 'GET', '/stats');
+export const shared = (id) => request(null, 'GET', `/shared/${encodeURIComponent(id)}`);

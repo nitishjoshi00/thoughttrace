@@ -2,10 +2,11 @@
 const { isDown } = require('./db');
 
 class HttpError extends Error {
-  constructor(status, message, code) {
+  constructor(status, message, code, more) {
     super(message);
     this.status = status;
     this.code = code;
+    this.more = more; // goes into the answer as well
   }
 }
 
@@ -55,6 +56,12 @@ function moment(value) {
   return date > new Date() ? new Date() : date;
 }
 
+const TYPES = ['code', 'bug', 'design', 'decision', 'review'];
+function type(value = 'code') {
+  if (!TYPES.includes(value)) throw new HttpError(400, `A page is one of these: ${TYPES.join(', ')}`);
+  return value;
+}
+
 function difficulty(value) {
   if (!['Easy', 'Medium', 'Hard'].includes(value)) throw new HttpError(400, 'Difficulty has to be Easy, Medium or Hard');
   return value;
@@ -66,9 +73,9 @@ function onError(error, req, res, next) {
   if (res.headersSent) return next(error);
   if (error.status && error.status < 500) return res.status(error.status).json({ error: error.message, code: error.code });
   console.error(req.method, req.path, error.message);
-  if (error instanceof HttpError) return res.status(error.status).json({ error: error.message, code: error.code });
+  if (error instanceof HttpError) return res.status(error.status).json({ error: error.message, code: error.code, ...error.more });
   if (isDown(error)) return res.status(503).json({ error: "The database doesn't answer", code: 'DATABASE_DOWN' });
   res.status(500).json({ error: 'Something went wrong on the server' });
 }
 
-module.exports = { HttpError, visitor, uuid, uuidParam, text, maybeText, kind, moment, difficulty, onError };
+module.exports = { HttpError, visitor, uuid, uuidParam, text, maybeText, kind, type, moment, difficulty, onError };

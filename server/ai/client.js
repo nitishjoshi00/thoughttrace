@@ -1,37 +1,79 @@
 const OpenAI = require('openai');
-const prompt = require('./prompt');
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const NOT_FOR_TALKING = /guard|safe|embed|whisper|tts|orpheus|vision|image|rerank|code-?only/i;
 
-// Asks the models one after the other until one of them answers. A model is only an address, a key and a name.
+// Asks one model after the other until one of them answers.
 function createAi(providers, makeClient = (p) => new OpenAI({ apiKey: p.key, baseURL: p.baseURL, timeout: 25000, maxRetries: 0 })) {
-  const models = providers.map((p) => ({ ...p, client: makeClient(p), skipUntil: 0, problem: null }));
+  const sources = providers.map((p) => ({
+    ...p,
+    models: p.models.map((m) => ({ ...m, skipUntil: 0 })),
+    client: makeClient(p),
+    skipUntil: 0,
+    problem: null,
+    looked: 0
+  }));
   let answering = null;
 
-  // Opens the answer word by word. Changing to the next model is only possible before the first word, so that word is part of the attempt.
-  async function open(messages, settings) {
+  // Opens the answer word by word. Going on to the next model is only possible before the first word, so that word is part of the attempt.
+  async function attempt(source, m, messages, settings) {
+    const stream = await source.client.chat.completions.create({ model: m.model, messages, stream: true, ...settings, ...m.extra });
+    const usage = {};
+    const words = answerOnly(pieces(stream, usage));
+    const first = await words.next();
+    if (first.done) throw new Error('an empty answer');
+    return {
+      by: m.model,
+      usage, // some providers send it with the last piece of the answer
+      words: (async function* () {
+        yield first.value;
+        yield* words;
+      })()
+    };
+  }
+
+  // What an error says about the next hour. A refused key is a matter of the provider, a missing model only of the model.
+  function learn(source, m, error) {
+    source.problem = `${error.status || error.message}`;
+    if (error.status === 401 || error.status === 403) source.skipUntil = Date.now() + 10 * MINUTE;
+    else if ([400, 404, 410, 422].includes(error.status)) m.skipUntil = Date.now() + HOUR;
+    else if (error.status === 429) m.skipUntil = Date.now() + Math.min(HOUR, (Number(error.headers?.get?.('retry-after')) || 60) * 1000);
+    console.error(`AI: ${source.name}, ${m.model}:`, error.message);
+  }
+
+  // Every name we knew is gone. Ask the provider what it has today, at most once an hour.
+  async function lookAround(source) {
+    if (!source.pick || Date.now() - source.looked < HOUR) return;
+    source.looked = Date.now();
+    try {
+      const { data } = await source.client.models.list();
+      const known = source.models.map((m) => m.model);
+      const fresh = data.map((m) => m.id).filter((id) => source.pick.test(id) && !NOT_FOR_TALKING.test(id) && !known.includes(id));
+      source.models.push(...fresh.slice(0, 3).map((model) => ({ model, skipUntil: 0 })));
+    } catch (error) {
+      console.error(`AI: ${source.name} doesn't show its list:`, error.message);
+    }
+  }
+
+  async function open(messages, settings = {}) {
     let last = new Error('There is no key for an AI provider');
-    const awake = models.filter((m) => m.skipUntil < Date.now());
-    for (const m of awake.length ? awake : models) {
-      try {
-        const stream = await m.client.chat.completions.create({ model: m.model, messages, stream: true, ...settings, ...m.extra });
-        const words = answerOnly(pieces(stream)),
-          first = await words.next();
-        if (first.done) throw new Error('an empty answer');
-        m.problem = null;
-        answering = m.model;
-        return {
-          by: m.model,
-          words: (async function* () {
-            yield first.value;
-            yield* words;
-          })()
-        };
-      } catch (error) {
-        last = error;
-        m.problem = error.status || error.message;
-        if ([400, 404, 410].includes(error.status)) m.skipUntil = Date.now() + HOUR; // it is gone, or it doesn't take our settings
-        console.error(`AI: ${m.model} failed:`, error.message);
+    for (const source of sources) {
+      if (source.skipUntil > Date.now()) continue;
+      for (let i = 0; i < source.models.length && source.skipUntil <= Date.now(); i++) {
+        const m = source.models[i];
+        if (m.skipUntil <= Date.now()) {
+          try {
+            const answer = await attempt(source, m, messages, { max_tokens: 2000, temperature: 0.4, ...settings });
+            source.problem = null;
+            answering = `${source.name}, ${m.model.split('/').pop()}`;
+            return answer;
+          } catch (error) {
+            last = error;
+            learn(source, m, error);
+          }
+        }
+        if (i === source.models.length - 1 && source.models.every((x) => x.skipUntil > Date.now())) await lookAround(source);
       }
     }
     answering = null;
@@ -39,19 +81,20 @@ function createAi(providers, makeClient = (p) => new OpenAI({ apiKey: p.key, bas
   }
 
   return {
-    // For /health: which model answered last, and what is wrong with the others.
+    open,
+    // For /health: who answered last, and what is wrong with the others.
     state: () => ({
-      ready: models.length > 0,
+      ready: sources.length > 0,
       answering,
-      failing: Object.fromEntries(models.filter((m) => m.problem).map((m) => [m.model, m.problem]))
-    }),
-    explain: (input) => open(prompt.explain(input), { max_tokens: 900, temperature: 0.4 }),
-    ask: (input) => open(prompt.ask(input), { max_tokens: 700, temperature: 0.4 })
+      failing: Object.fromEntries(sources.filter((s) => s.problem).map((s) => [s.name, s.problem]))
+    })
   };
 }
 
-async function* pieces(stream) {
+async function* pieces(stream, usage) {
   for await (const part of stream) {
+    const count = part.usage || part.x_groq?.usage;
+    if (count) Object.assign(usage, { read: count.prompt_tokens, wrote: count.completion_tokens });
     const text = part.choices?.[0]?.delta?.content;
     if (text) yield text;
   }
@@ -59,29 +102,25 @@ async function* pieces(stream) {
 
 // Some models think out loud first, between <think> and </think>. That part is not for the reader.
 async function* answerOnly(words) {
-  let held = '',
-    open = true;
+  let held = '';
+  let started = false;
   for await (const word of words) {
-    if (!open) {
+    if (started) {
       yield word;
       continue;
     }
-    held += word;
-    const start = held.trimStart();
-    if ('<think>'.startsWith(start.slice(0, 7))) {
-      // it may be, or it is, such a part
+    held = (held + word).trimStart();
+    if (!held) continue;
+    if ('<think>'.startsWith(held.slice(0, 7))) {
       const end = held.indexOf('</think>');
-      if (end < 0) continue;
-      held = held.slice(end + 8);
+      if (end < 0) continue; // it is still thinking, or we can't tell yet
+      held = held.slice(end + 8).trimStart();
+      if (!held) continue;
     }
-    held = held.trimStart();
-    if (held) {
-      yield held;
-      held = '';
-      open = false;
-    }
+    started = true;
+    yield held;
   }
-  if (held.trim() && !held.trimStart().startsWith('<think>')) yield held;
+  if (!started && held && !held.startsWith('<think>')) yield held;
 }
 
 module.exports = { createAi };

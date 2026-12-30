@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { health } from '../api';
 import { REPO } from '../links';
+import { STORY } from '../story';
 
 const file = (path) => `${REPO}/blob/main/${path}`;
 
@@ -9,41 +11,39 @@ const STOPS = [
   [
     'The browser',
     'React, on Vercel',
-    'Every change is shown and stored here first. A copy waits in an outbox until the server has taken it, so a sleeping server never holds anybody up.',
-    'client/src/notebook.js',
+    'Shows and stores every change first. A copy waits in an outbox until the server has taken it.',
     () => 'You are looking at it'
   ],
   [
     'The API',
     'Express, on Render',
-    'It checks the input and who is asking. The browser chose the id of each row, so the same request sent twice makes one row.',
-    'server/routes/problems.js',
+    'Checks the input and who is asking. It keeps nothing itself, so it can sleep and restart at any time.',
     () => 'Awake'
   ],
   [
     'The database',
     'PostgreSQL, on Supabase',
-    'Pages and thoughts, linked by a foreign key. When it is away, the API says exactly that, and carries on by itself once it is back.',
-    'server/db/index.js',
+    'Pages, thoughts, and how long each answer took. It also finds the older pages that fit a question.',
     (h) => h.database === 'up' && 'Answers'
   ],
   [
     'The AI',
-    'Open models, on NVIDIA NIM',
-    'Its answers arrive word by word. A list of models is tried from top to bottom, and one that has left the catalogue is skipped.',
-    'server/ai/client.js',
-    (h) => h.ai.ready && (h.ai.answering ? `Last answer: ${h.ai.answering.split('/').pop()}` : 'Ready')
+    'Open models, from several providers',
+    'One is asked, and the next one takes over if it fails.',
+    (h) => h.ai.ready && (h.ai.answering ? `Last: ${h.ai.answering.replace(':free', '')}` : 'Ready')
   ]
 ];
 
-export default function Built() {
+function Parts() {
   const [state, setState] = useState(null); // null: still asking, false: no answer
   useEffect(() => {
     let here = true;
     health()
       .catch(() => false)
       .then((answer) => here && setState(answer));
-    return () => (here = false);
+    return () => {
+      here = false;
+    };
   }, []);
   const light = (read, i) => {
     if (i === 0) return ['ok', read()];
@@ -52,59 +52,82 @@ export default function Built() {
     return words ? ['ok', words] : ['bad', 'No answer'];
   };
   return (
+    <ol className="stops">
+      {STOPS.map(([name, where, what, read], i) => {
+        const [kind, words] = light(read, i);
+        return (
+          <li key={name} className={kind}>
+            <h2>{name}</h2>
+            <p className="where">{where}</p>
+            <p className="now">{words}</p>
+            <p>{what}</p>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Chapter({ s, i }) {
+  return (
+    <li>
+      <details open={i === 0}>
+        <summary>
+          <b aria-hidden="true">{i + 1}</b>
+          <h3>{s.title}</h3>
+        </summary>
+        <div className="chapter">
+          <div>
+            <p>{s.what}</p>
+            <p>{s.fix}</p>
+          </div>
+          <div>
+            <pre className="code">{s.code}</pre>
+            <p>
+              <a href={file(s.file)}>{s.file}</a>
+            </p>
+          </div>
+          <blockquote>
+            <p className="q">{s.ask}</p>
+            <p>{s.answer}</p>
+          </blockquote>
+        </div>
+      </details>
+    </li>
+  );
+}
+
+export default function Built() {
+  return (
     <div className="page built">
-      <h1>How it's built</h1>
-      <p className="lead">Four parts that can each be away for a while. The page keeps working with whatever is there. The lights below are live.</p>
-      <ol className="stops">
-        {STOPS.map(([name, where, what, path, read], i) => {
-          const [kind, words] = light(read, i);
-          return (
-            <li key={name} className={kind}>
-              <h2>{name}</h2>
-              <p className="where">{where}</p>
-              <p className="now">{words}</p>
-              <p>{what}</p>
-              <p>
-                <a href={file(path)}>Read this part</a>
-              </p>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="more">
-        <section>
-          <h2>What went wrong once</h2>
-          <p>
-            The first version died twice without telling anybody. The free database pauses after a quiet week, and the AI model left the provider's
-            catalogue. The page was simply empty.
-          </p>
-          <p>
-            Now the notes live in the browser first, the status says what is going on, there is more than one model, and a small job on GitHub visits
-            the server every day.
-          </p>
-        </section>
-        <section>
-          <h2>What the tests check</h2>
-          <p>
-            The whole API runs on a real PostgreSQL inside Node. The tests pull the plug on the database, send the same request twice, try to read
-            somebody else's notebook, and let AI models fail or stop in the middle of a sentence.
-          </p>
-          <p>
-            <a href={file('server/test/api.test.js')}>Read the tests</a>
-          </p>
-        </section>
-        <section>
-          <h2>What it can't do yet</h2>
-          <p>
-            There is no login. Whoever has your private link has your notebook. For real accounts I'd add Supabase Auth and keep the rest as it is.
-          </p>
-        </section>
-      </div>
-      <p className="ends">
-        <a href={REPO}>Code on GitHub</a>
-        <a href="https://gate-22.netlify.app">My Kafka project</a>
-        <a href="https://nitishjoshi.netlify.app">My portfolio</a>
-      </p>
+      <h1>Behind it</h1>
+      <p className="lead">Four parts that can each be away for a while. The page keeps working with whatever is there. These lights are live.</p>
+      <Parts />
+      <section className="story">
+        <h2>What went wrong, from the start</h2>
+        <p className="lead">
+          {STORY.length} problems in the order they came up, the code that solved each of them, and the question somebody would ask me about it.
+        </p>
+        <ol>
+          {STORY.map((s, i) => (
+            <Chapter key={s.title} s={s} i={i} />
+          ))}
+        </ol>
+      </section>
+      <section className="rest">
+        <h2>What it can't do yet</h2>
+        <p>
+          There are no accounts. Two devices that change the same page at the same moment overwrite each other. And the AI is as good as the free
+          model that happens to answer.
+        </p>
+        <p className="onward">
+          <Link className="btn" to="/example/sleeping-server" state={{ tab: 'interview' }}>
+            Let the AI ask you about this design
+          </Link>
+          <a href={REPO}>All the code</a>
+          <Link to="/product">What it would take to be a product</Link>
+        </p>
+      </section>
     </div>
   );
 }

@@ -54,7 +54,7 @@ const Pages = ({ title, pages, to = '/problem' }) =>
         {pages.map((p) => (
           <li key={p.id}>
             <NavLink to={`${to}/${p.id}`}>
-              <i className={`level ${p.difficulty}`} />
+              <i className={`kind-${p.type || 'code'}`} />
               <span>{p.title}</span>
             </NavLink>
           </li>
@@ -98,16 +98,26 @@ export default function Sidebar({ book, open, close, search }) {
           <Icon name="chart" />
           Overview
         </NavLink>
-        <NavLink to="/built">
-          <Icon name="parts" />
-          How it's built
-        </NavLink>
       </nav>
       <div className="lists">
         <Pages title="Pinned" pages={problems.filter((p) => p.pinned)} />
         <Pages title="Newest" pages={problems.filter((p) => !p.pinned).slice(0, 12)} />
         <Pages title="Examples" pages={EXAMPLES} to="/example" />
       </div>
+      <nav className="about" aria-label="About this project">
+        <NavLink to="/how">
+          <Icon name="film" />
+          See how it works
+        </NavLink>
+        <NavLink to="/built">
+          <Icon name="parts" />
+          Behind it
+        </NavLink>
+        <NavLink to="/product">
+          <Icon name="coin" />
+          As a product
+        </NavLink>
+      </nav>
       <div className="foot">
         <Status book={book} />
         <button

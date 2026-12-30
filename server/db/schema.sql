@@ -29,6 +29,37 @@ ALTER TABLE problems ADD COLUMN IF NOT EXISTS chat JSONB;
 ALTER TABLE problems ADD COLUMN IF NOT EXISTS review_at TIMESTAMPTZ;
 ALTER TABLE problems ADD COLUMN IF NOT EXISTS review_step INT NOT NULL DEFAULT 0;
 
+-- Version 3: not only coding problems, a page can be shown to others, the practice interview, and the text it became.
+ALTER TABLE problems ADD COLUMN IF NOT EXISTS type TEXT NOT NULL DEFAULT 'code';
+ALTER TABLE problems ADD COLUMN IF NOT EXISTS writeup TEXT;
+ALTER TABLE problems ADD COLUMN IF NOT EXISTS interview JSONB;
+ALTER TABLE problems ADD COLUMN IF NOT EXISTS share_id UUID;
+CREATE UNIQUE INDEX IF NOT EXISTS problems_by_share ON problems (share_id) WHERE share_id IS NOT NULL;
+
+-- One row for each answer of the AI: how long it took and how big it was. Never what was asked or answered.
+CREATE TABLE IF NOT EXISTS ai_calls (
+  id UUID PRIMARY KEY,
+  visitor UUID,
+  job TEXT NOT NULL,
+  model TEXT,
+  first_ms INT,
+  total_ms INT,
+  read_tokens INT,
+  wrote_tokens INT,
+  ok BOOLEAN NOT NULL,
+  good BOOLEAN,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ai_calls_by_time ON ai_calls (created_at);
+
+-- Answers for the example pages. Everybody asks the same things there, so the model has to work only once.
+CREATE TABLE IF NOT EXISTS ai_answers (
+  key TEXT PRIMARY KEY,
+  text TEXT NOT NULL,
+  model TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Deleting a problem takes its thoughts with it.
 ALTER TABLE thoughts DROP CONSTRAINT IF EXISTS thoughts_problem_id_fkey;
 ALTER TABLE thoughts ADD CONSTRAINT thoughts_problem_id_fkey FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE CASCADE;

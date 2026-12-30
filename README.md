@@ -1,40 +1,62 @@
 # ThoughtTrace
 
-A notebook for how you think. Write down what goes through your head while you solve a coding problem, ask the AI when you're stuck, and let it put your messy thoughts in order at the end.
+AI writes the code. You still have to explain it.
 
-**Live:** https://thoughttrace.vercel.app (the free server sleeps, so the first answer can take a minute; writing works at once)
+A notebook for how you got there. Write down what you think while you solve a problem, hunt a bug, design a system, make a decision or check code that an AI wrote. The AI reads your page and asks good questions. It doesn't do the thinking for you.
+
+**Live:** https://thoughttrace.vercel.app  
+**The idea in a minute:** https://thoughttrace.vercel.app/how  
+**Every problem on the way, with the code that solved it:** https://thoughttrace.vercel.app/built  
+**What it would take to be a product:** https://thoughttrace.vercel.app/product
+
+The free server sleeps, so the first answer can take a minute. Writing works at once.
 
 ## What it does
 
-- A page for each problem: the task, your thoughts in the order you had them, your solution, and what it costs in time and memory.
-- Every thought is an idea, a question, a dead end or a "got it". The line that connects them shows where you got lost.
-- Ask the AI about the page while you work. Its answer arrives word by word. It explains and gives hints, but it won't write the solution.
-- "Put it in order" turns the notes into a short story of how you got there, what was good, and what is missing.
+- Five kinds of pages. The AI helps differently with each of them.
+- Every thought is an idea, a question, a dead end or a "got it". The line between them shows where you got lost.
+- **Ask** while you work. The answer arrives word by word, and looks at your older pages if they fit.
+- **Interview**: four questions about your own page, by typing or talking, and then marks out of 10.
+- **In order**: how you got there, what was good, what is missing. Then turn it into an interview answer, a bug report, a design note or a decision record.
 - Pages come back after 1, 3, 7, 16, 35 and 90 days, covered, to see whether you still know them.
-- Thinking out loud, quick search (Ctrl K), pinned pages, undo, copy as Markdown, paper and blackboard.
+- Share a page with a link, download everything, delete everything. Works offline.
 
 ## How it's built
 
 ```
 React (Vercel)  ->  Express (Render)  ->  PostgreSQL (Supabase)
- notebook and                         ->  open models (NVIDIA NIM)
+ notebook and                         ->  open models (Groq, OpenRouter, Cloudflare or NVIDIA)
  outbox in the browser
 ```
 
-- **The browser comes first.** Every change is shown and stored there, and a copy waits in an outbox until the server has taken it. `client/src/notebook.js`
-- **Sending twice does no harm.** The browser chooses the id of each row, so a repeated request makes one row. `server/routes/problems.js`
-- **The database may be away.** The API answers 503 and says so, the page keeps working, and both carry on when it is back. `server/db/index.js`
-- **Models may disappear.** A list of models is tried from top to bottom, and one that has left the catalogue is skipped for an hour. `server/ai/client.js`
-- **No login yet.** The browser makes a random id, every query asks for it, and a private link opens the notebook on another device.
+| What | Where |
+| --- | --- |
+| Changes are kept in the browser first and sent from an outbox | `client/src/notebook.js` |
+| Sending twice makes one row, because the browser chooses the id | `server/routes/problems.js` |
+| A database that is away gets a 503, and carries on when it is back | `server/db/index.js` |
+| Several AI providers. A refused key, a missing model and a full queue are treated differently | `server/ai/client.js` |
+| Older pages that fit a question, found with PostgreSQL full text search | `server/ai/earlier.js` |
+| What the AI is told, for each kind of page | `server/ai/prompt.js` |
+| Checks for the quality of the answers | `server/evals/` |
+
+## Tests
+
+```bash
+cd server
+npm test                # the whole API on a PostgreSQL inside Node, no database and no key needed
+npm run evals           # asks a running server eight questions and checks the answers
+```
+
+GitHub runs the tests after every push, visits the live site every day with one real question, and checks the quality of the answers once a week.
 
 ## Run it
 
-You need Node 20 or newer, a PostgreSQL database and a free key from [build.nvidia.com](https://build.nvidia.com).
+You need Node 20 or newer, a PostgreSQL database and at least one free key.
 
 ```bash
 cd server
 npm install
-printf 'DATABASE_URL=postgres://...\nNVIDIA_API_KEY=...\n' > .env
+printf 'DATABASE_URL=postgres://...\nGROQ_API_KEY=...\n' > .env
 npm run dev
 
 # in a second terminal
@@ -43,13 +65,14 @@ npm install
 npm run dev
 ```
 
-The tables are created at the first request. `npm test` in `server` needs neither the database nor the key: it runs the whole API on a PostgreSQL inside Node.
+The tables are created at the first request.
 
 | Setting | Where | What for |
 | --- | --- | --- |
 | `DATABASE_URL` | server | the PostgreSQL database |
-| `NVIDIA_API_KEY` | server | the AI |
-| `NVIDIA_MODEL` | server, optional | a model to try first |
-| `AI2_BASE_URL`, `AI2_API_KEY`, `AI2_MODEL` | server, optional | one more provider that speaks the OpenAI format |
+| `GROQ_API_KEY` | server | the first AI provider, from console.groq.com |
+| `OPENROUTER_API_KEY` | server | the second one, from openrouter.ai |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | server | a third one, if you like |
+| `NVIDIA_API_KEY` | server | a fourth one, if you like |
 | `CORS_ORIGIN` | server, optional | which websites may call the API |
 | `VITE_API_URL` | client | the address of the server |

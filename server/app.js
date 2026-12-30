@@ -5,11 +5,11 @@ const { rateLimit } = require('express-rate-limit');
 const { HttpError, visitor, onError } = require('./http');
 
 // The database and the AI come from outside, so the tests can hand in a small database and an AI that answers at once.
-function createApp({ db, ai, origins = [], aiPerHour = 40 }) {
+function createApp({ db, ai, origins = [], aiPerHour = 30 }) {
   const app = express();
   app.set('trust proxy', 1); // Render stands in front. Without this every visitor would share one rate limit
   app.use(helmet());
-  app.use(cors({ origin: origins.length ? origins : '*', exposedHeaders: ['x-answered-by'] }));
+  app.use(cors({ origin: origins.length ? origins : '*', exposedHeaders: ['x-answer', 'x-answered-by', 'x-looked-at'] }));
   app.use(express.json({ limit: '256kb' }));
   app.use(
     rateLimit({
@@ -28,13 +28,15 @@ function createApp({ db, ai, origins = [], aiPerHour = 40 }) {
   const perHour = rateLimit({
     windowMs: 60 * 60 * 1000,
     limit: aiPerHour,
+    skip: (req) => req.path === '/rate',
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: `The AI answers ${aiPerHour} times an hour for each visitor. Try again later.` }
   });
+  app.use(require('./routes/open')(db));
   app.use('/problems', visitor, require('./routes/problems')(db));
   app.use('/problems', visitor, require('./routes/thoughts')(db));
-  app.use('/ai', visitor, perHour, require('./routes/ai')(ai));
+  app.use('/ai', visitor, perHour, require('./routes/ai')(db, ai));
 
   app.use(() => {
     throw new HttpError(404, 'Not found');

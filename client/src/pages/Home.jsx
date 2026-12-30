@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { addProblem, ask, isDue, snapshot } from '../notebook';
+import { addProblem, ask, isDue, markOf, snapshot } from '../notebook';
 import { EXAMPLES } from '../examples';
+import { TYPES, typeOf } from '../types';
 import { count, fromLink } from '../words';
+import Icon from '../Icon';
 import Trace, { Scribble } from '../Trace';
 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,41 +52,44 @@ function Demo() {
 function Start() {
   const go = useNavigate();
   const [text, setText] = useState('');
+  const [type, setType] = useState(TYPES[0]);
   const [wrong, setWrong] = useState(false);
   const field = useRef(null);
-  const question = text.trim().endsWith('?');
-  const start = (words) => {
-    if (!words.trim()) {
+  const question = text.trim().endsWith('?') && type.id !== 'decision'; // a decision is often written as a question
+  const start = (e) => {
+    e.preventDefault();
+    if (!text.trim()) {
       setWrong(true);
       field.current.focus();
       return;
     }
-    const asks = words.trim().endsWith('?');
-    const id = addProblem(fromLink(words));
-    if (asks)
+    const id = addProblem({ ...fromLink(text), type: type.id });
+    if (question)
       ask(
         snapshot().problems.find((p) => p.id === id),
-        words.trim()
+        text.trim()
       );
-    go(`/problem/${id}`, { state: { ask: asks } });
+    go(`/problem/${id}`, { state: question ? { tab: 'ask' } : null });
   };
   return (
-    <form
-      className="start"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        start(text);
-      }}
-    >
+    <form className="start" noValidate onSubmit={start}>
       <label htmlFor="start">What are you working on, or stuck on?</label>
+      <fieldset className="types">
+        <legend className="sr">What kind of page is it?</legend>
+        {TYPES.map((t) => (
+          <label key={t.id} className={t === type ? 'on' : ''}>
+            <input type="radio" name="type" checked={t === type} onChange={() => setType(t)} />
+            {t.name}
+          </label>
+        ))}
+      </fieldset>
       <div className="line">
         <input
           id="start"
           ref={field}
           value={text}
           maxLength={300}
-          placeholder="Two Sum, a LeetCode link, or a question"
+          placeholder={type.start}
           aria-invalid={wrong}
           aria-describedby={wrong ? 'no-title' : undefined}
           onChange={(e) => {
@@ -99,25 +104,21 @@ function Start() {
           Write a name or a question first.
         </p>
       )}
-      <p className="ideas">
-        {['Two Sum', 'Valid parentheses', 'What is a hash map?'].map((t) => (
-          <button key={t} type="button" onClick={() => start(t)}>
-            {t}
-          </button>
-        ))}
-      </p>
     </form>
   );
 }
 
 function Card({ p, to }) {
-  const state = isDue(p) ? 'look at it again' : p.reconstruction ? 'explained' : p.solution ? 'solved' : '';
+  const type = typeOf(p);
+  const mark = markOf(p.interview);
+  const state = isDue(p) ? 'look at it again' : mark >= 0 ? `interview ${mark}/10` : p.reconstruction ? 'explained' : p.solution ? 'finished' : '';
   return (
     <li>
       <Link to={to} className={`card ${p.pinned ? 'pinned' : ''}`}>
         <b>{p.title}</b>
         <span className="facts">
-          <span className={`level ${p.difficulty}`}>{p.difficulty}</span> {p.topic}
+          {type.id === 'code' ? <span className={`level ${p.difficulty}`}>{p.difficulty}</span> : <b className="type">{type.name}</b>}{' '}
+          {p.topic !== 'No topic' && p.topic}
         </span>
         <Scribble thoughts={p.thoughts} clear={!!p.reconstruction} />
         <span className="foot">
@@ -140,7 +141,11 @@ function Notebook({ problems }) {
   const [filter, setFilter] = useState(0);
   const [topic, setTopic] = useState('');
   const topics = [...new Set(problems.map((p) => p.topic))].sort();
-  const shown = problems.filter((p) => FILTERS[filter][1](p) && (!topic || p.topic === topic)).sort((a, b) => !!b.pinned - !!a.pinned);
+  const types = TYPES.filter((t) => problems.some((p) => typeOf(p) === t));
+  const [type, setType] = useState('');
+  const shown = problems
+    .filter((p) => FILTERS[filter][1](p) && (!topic || p.topic === topic) && (!type || typeOf(p).id === type))
+    .sort((a, b) => !!b.pinned - !!a.pinned);
   return (
     <section>
       <div className="filters" role="group" aria-label="Show">
@@ -149,6 +154,16 @@ function Notebook({ problems }) {
             {name} <small>{problems.filter(f).length}</small>
           </button>
         ))}
+        {types.length > 1 && (
+          <select value={type} aria-label="Kind of page" onChange={(e) => setType(e.target.value)}>
+            <option value="">Every kind</option>
+            {types.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        )}
         {topics.length > 1 && (
           <select value={topic} aria-label="Topic" onChange={(e) => setTopic(e.target.value)}>
             <option value="">Every topic</option>
@@ -183,7 +198,7 @@ export default function Home({ book }) {
   const mine = book.problems.length > 0;
   const examples = (
     <section>
-      <h2>{mine ? 'Examples' : 'Look into a finished page'}</h2>
+      <h2>{mine ? 'Examples' : 'Five finished pages, most of them about this app'}</h2>
       <ul className="wall">
         {EXAMPLES.map((p) => (
           <Card key={p.id} p={p} to={`/example/${p.id}`} />
@@ -196,10 +211,16 @@ export default function Home({ book }) {
       <div className="page home">
         <div className="hero">
           <div>
-            <h1>A notebook for how you think.</h1>
+            <h1>AI writes the code. You still have to explain it.</h1>
             <p className="lead">
-              Write down what goes through your head while you solve a coding problem. Ask the AI when you're stuck. At the end it puts your messy
-              thoughts in order and tells you what was good.
+              A notebook for how you got there. Write down what you think while you solve a problem, hunt a bug or check what an AI wrote. It asks you
+              good questions, and it doesn't do the thinking for you.
+            </p>
+            <p className="onward">
+              <Link className="btn watch" to="/how">
+                <Icon name="film" />
+                See how it works
+              </Link>
             </p>
             <Start />
           </div>

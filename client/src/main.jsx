@@ -11,3 +11,6 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>
 );
+
+// The app itself also opens without a network. See public/sw.js.
+if (import.meta.env.PROD) navigator.serviceWorker?.register('/sw.js').catch(() => {});

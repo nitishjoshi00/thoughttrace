@@ -1,163 +1,162 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { addThought, editThought, explain, NEW, removeProblem, removeThought, review, stopAi, toast, updateProblem } from '../notebook';
-import { EXAMPLES, TOPICS } from '../examples';
+import { shared } from '../api';
+import { addThought, editThought, NEW, removeProblem, removeThought, review, share, shareLink, toast, updateProblem } from '../notebook';
+import { EXAMPLES } from '../examples';
+import { TOPICS, typeOf, TYPES } from '../types';
 import { asMarkdown, dueIn, fromLink, kindOf, KINDS } from '../words';
-import useVoice, { canListen } from '../useVoice';
+import Add from '../Add';
 import Ask from '../Ask';
 import Editable from '../Editable';
-import Explanation from '../Explanation';
 import Icon from '../Icon';
+import Interview from '../Interview';
+import Order from '../Order';
 import Trace from '../Trace';
-import Working from '../Working';
 
-/** The field for the next thought: what kind it is, written or spoken. */
-function Add({ onAdd }) {
-  const [text, setText] = useState('');
-  const [picked, setPicked] = useState(null);
-  const voice = useVoice((spoken) => onAdd(spoken, 'idea'));
-  const kind = picked || (text.trim().endsWith('?') ? 'question' : 'idea');
-  const add = (e) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    onAdd(text, kind);
-    setText('');
-    setPicked(null);
+const wide = matchMedia('(min-width: 900px)');
+const isLink = (text) => /^https?:\/\/\S+$/.test(text?.trim() || '');
+const TABS = [
+  ['notes', 'Notes', 'pages'],
+  ['ask', 'Ask', 'send'],
+  ['interview', 'Interview', 'mic'],
+  ['explain', 'In order', 'parts']
+];
+
+/** The buttons above the title. */
+function Acts({ problem, mine, playing, setPlaying }) {
+  const go = useNavigate();
+  const copy = async (text, words) => {
+    await navigator.clipboard.writeText(text);
+    toast(words);
   };
   return (
-    <form className="add" onSubmit={add}>
-      <label className="sr" htmlFor="thought">
-        What are you thinking right now?
-      </label>
-      <textarea
-        id="thought"
-        rows="2"
-        maxLength={1000}
-        value={voice.on ? voice.soFar : text}
-        readOnly={voice.on}
-        placeholder={voice.on ? 'Listening. Just talk.' : 'What are you thinking right now?'}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) add(e);
-        }}
-      />
-      <div className="tools">
-        <fieldset className="kinds">
-          <legend className="sr">What kind of thought is it?</legend>
-          {KINDS.map((k) => (
-            <label key={k.id} className={`${k.id.replace(' ', '-')} ${k.id === kind ? 'on' : ''}`}>
-              <input type="radio" name="kind" checked={k.id === kind} onChange={() => setPicked(k.id)} />
-              {k.name}
-            </label>
-          ))}
-        </fieldset>
-        {canListen && (
-          <button type="button" className={`talk-now ${voice.on ? 'on' : ''}`} onClick={voice.turn} aria-pressed={voice.on}>
-            <Icon name="mic" />
-            {voice.on ? 'Stop listening' : 'Think out loud'}
+    <>
+      <div className="acts">
+        {!mine && <mark>{problem.shared ? 'Somebody shared this page with you' : 'An example, written in advance'}</mark>}
+        {mine && (
+          <button
+            type="button"
+            className={problem.pinned ? 'on' : ''}
+            aria-pressed={!!problem.pinned}
+            onClick={() => updateProblem(problem.id, { pinned: !problem.pinned })}
+          >
+            <Icon name="pin" />
+            {problem.pinned ? 'Pinned' : 'Pin'}
           </button>
         )}
-        <button className="btn small">Write it down</button>
+        {problem.thoughts.length > 1 && (
+          <button type="button" onClick={() => setPlaying(playing ? 0 : 1)}>
+            <Icon name="play" />
+            {playing ? 'Stop' : 'Play it back'}
+          </button>
+        )}
+        <button type="button" onClick={() => copy(asMarkdown(problem), 'Copied as Markdown.')}>
+          <Icon name="copy" />
+          Copy
+        </button>
+        {mine && (
+          <button
+            type="button"
+            className={problem.share_id ? 'on' : ''}
+            aria-pressed={!!problem.share_id}
+            onClick={() => !problem.share_id && share(problem, true)}
+          >
+            <Icon name="share" />
+            {problem.share_id ? 'Shared' : 'Share'}
+          </button>
+        )}
+        {mine && (
+          <button
+            type="button"
+            onClick={() => {
+              removeProblem(problem.id);
+              go('/');
+            }}
+          >
+            <Icon name="bin" />
+            Delete
+          </button>
+        )}
       </div>
-      {voice.on && (
-        <p className="hint">Every pause makes a new thought. Your browser turns the sound into text, and Chrome uses Google's service for that.</p>
-      )}
-      {voice.error && (
-        <p className="wrong" role="alert">
-          {voice.error}
+      {mine && problem.share_id && (
+        <p className="shared">
+          Everybody with the link can read this page, but not your talk with the AI.{' '}
+          <button type="button" className="link" onClick={() => copy(shareLink(problem), 'Link copied.')}>
+            Copy the link
+          </button>{' '}
+          <button type="button" className="link" onClick={() => share(problem, false)}>
+            Stop sharing
+          </button>
         </p>
       )}
-    </form>
+    </>
   );
 }
 
-function Order({ book, problem, open, setOpen, showNotes }) {
-  const live = book.live[`${problem.id}/explain`] || {};
-  const none = !problem.thoughts.length;
-  const start = () => {
-    setOpen(true);
-    if (!problem.example) explain(problem);
-  };
-  if (live.busy && !live.text) return <Working server={book.server} since={live.since} stop={() => stopAi(problem.id, 'explain')} />;
-  if (live.text || (open && problem.reconstruction))
+function Facts({ problem, mine, set }) {
+  const type = typeOf(problem);
+  if (!mine)
     return (
-      <div className="order">
-        <Explanation text={live.text || problem.reconstruction} />
-        {!live.busy && (
-          <p className="again">
-            <button type="button" className="link phone" onClick={showNotes}>
-              See my notes in order
-            </button>
-            <button type="button" className="link" onClick={() => setOpen(false)}>
-              Show it messy again
-            </button>
-            {!problem.example && (
-              <button type="button" className="link" onClick={start}>
-                Explain it again
-              </button>
-            )}
-          </p>
-        )}
-      </div>
-    );
-  return (
-    <div className="order hello">
-      <h2>Ready to see it clearly?</h2>
-      <p>
-        {none
-          ? 'Write at least one thought first.'
-          : 'The AI reads your thoughts in the order you had them, and tells you how you got there, what was good, and what is still missing.'}
+      <p className="facts">
+        <b>{type.name}</b>
+        {type.id === 'code' && <span className={`level ${problem.difficulty}`}>{problem.difficulty}</span>} {problem.topic}
       </p>
-      <button type="button" className="btn" onClick={start} disabled={none}>
-        Put it in order
-      </button>
-      {problem.reconstruction && !problem.example && (
-        <button type="button" className="link" onClick={() => setOpen(true)}>
-          Show the last explanation
-        </button>
+    );
+  const pick = (name, value, options, className, change) => (
+    <label>
+      <span className="sr">{name}</span>
+      <select className={className} value={value} onChange={(e) => change(e.target.value)}>
+        {options.map(([v, words]) => (
+          <option key={v} value={v}>
+            {words}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const same = (list) => [...new Set(list)].map((v) => [v, v]);
+  return (
+    <div className="facts">
+      {pick(
+        'Kind of page',
+        type.id,
+        TYPES.map((t) => [t.id, t.name]),
+        '',
+        (v) => set({ type: v })
       )}
-      {live.error && (
-        <p className="wrong" role="alert">
-          {live.error}
-        </p>
-      )}
+      {type.id === 'code' &&
+        pick('Difficulty', problem.difficulty, same(['Easy', 'Medium', 'Hard']), `level ${problem.difficulty}`, (v) => set({ difficulty: v }))}
+      {pick('Topic', problem.topic, same([problem.topic, 'No topic', ...TOPICS]), '', (v) => set({ topic: v }))}
     </div>
   );
 }
 
 function Later({ problem }) {
-  if (problem.review_at)
-    return (
-      <p className="later">
-        <Icon name="again" /> You'll see this page again {dueIn(problem.review_at)}.{' '}
-        <button type="button" className="link" onClick={() => updateProblem(problem.id, { review_at: null, review_step: 0 })}>
-          Don't show it again
-        </button>
-      </p>
-    );
   return (
     <p className="later">
-      <Icon name="again" /> Will you still know this next week?{' '}
-      <button type="button" className="link" onClick={() => review(problem.id, 0)}>
-        Ask me again tomorrow
+      <Icon name="again" /> {problem.review_at ? `You'll see this page again ${dueIn(problem.review_at)}.` : 'Will you still know this next week?'}{' '}
+      <button
+        type="button"
+        className="link"
+        onClick={() => (problem.review_at ? updateProblem(problem.id, { review_at: null, review_step: 0 }) : review(problem.id, 0))}
+      >
+        {problem.review_at ? "Don't show it again" : 'Ask me again tomorrow'}
       </button>
     </p>
   );
 }
 
-const wide = matchMedia('(min-width: 900px)');
-const isLink = (text) => /^https?:\/\/\S+$/.test(text?.trim() || '');
-
-export default function Problem({ book }) {
-  const { id } = useParams();
-  const go = useNavigate();
+/** One page: the notes, and beside them the AI. On an example or a shared page the notes can only be read. */
+function Page({ book, problem }) {
   const { state } = useLocation();
-  const problem = book.problems.find((p) => p.id === id) || EXAMPLES.find((e) => e.id === id);
-  const [open, setOpen] = useState(() => !!problem?.reconstruction && !problem.example);
+  const mine = !problem.example;
+  const type = typeOf(problem);
+  const [open, setOpen] = useState(() => !!problem.reconstruction && (mine || !!problem.shared));
   // On a phone one part fills the screen. On a laptop the notes are always there, and this is the part beside them.
-  const [tab, setTab] = useState(state?.ask ? 'ask' : !wide.matches ? 'notes' : open || problem?.example ? 'explain' : 'ask');
+  const [tab, setTab] = useState(state?.tab || (!wide.matches ? 'notes' : open || !mine ? 'explain' : 'ask'));
   const [playing, setPlaying] = useState(0);
-  const all = problem?.thoughts.length || 0;
+  const all = problem.thoughts.length;
+  const set = (fields) => updateProblem(problem.id, fields);
 
   useEffect(() => {
     if (!playing) return;
@@ -165,74 +164,14 @@ export default function Problem({ book }) {
     return () => clearTimeout(t);
   }, [playing, all]);
 
-  if (!problem)
-    return (
-      <div className="page">
-        <h1>{book.server === 'waking' ? 'Looking for this page.' : 'There is no such page.'}</h1>
-        <p className="lead">
-          {book.server === 'waking'
-            ? 'The server is waking up, that can take a minute.'
-            : 'It may have been deleted, or it belongs to another notebook.'}{' '}
-          <Link to="/">All pages</Link>
-        </p>
-      </div>
-    );
-
-  const mine = !problem.example;
-  const set = (fields) => updateProblem(problem.id, fields);
-  const explaining = book.live[`${problem.id}/explain`];
-  const sorted = (open && !!problem.reconstruction) || !!explaining?.text;
+  const sorted = (open && !!problem.reconstruction) || !!book.live[`${problem.id}/explain`]?.text;
   const clear = sorted && !playing && (wide.matches || tab === 'notes'); // on a phone it waits until somebody can see it
-  const add = (text, kind) => {
-    addThought(problem.id, text, kind);
-    setOpen(false);
-  };
-  const copy = async () => {
-    await navigator.clipboard.writeText(asMarkdown(problem));
-    toast('Copied as Markdown.');
-  };
   const nextKind = (t) => KINDS[(KINDS.indexOf(kindOf(t)) + 1) % KINDS.length];
 
   return (
     <div className="work" data-tab={tab}>
       <section className="notes" aria-label="Notes">
-        <div className="acts">
-          {!mine && <mark>An example, written in advance</mark>}
-          {mine && (
-            <button
-              type="button"
-              className={problem.pinned ? 'on' : ''}
-              aria-pressed={!!problem.pinned}
-              onClick={() => set({ pinned: !problem.pinned })}
-            >
-              <Icon name="pin" />
-              {problem.pinned ? 'Pinned' : 'Pin'}
-            </button>
-          )}
-          {all > 1 && (
-            <button type="button" onClick={() => setPlaying(playing ? 0 : 1)}>
-              <Icon name="play" />
-              {playing ? 'Stop' : 'Play it back'}
-            </button>
-          )}
-          <button type="button" onClick={copy}>
-            <Icon name="copy" />
-            Copy
-          </button>
-          {mine && (
-            <button
-              type="button"
-              onClick={() => {
-                removeProblem(problem.id);
-                go('/');
-              }}
-            >
-              <Icon name="bin" />
-              Delete
-            </button>
-          )}
-        </div>
-
+        <Acts problem={problem} mine={mine} playing={playing} setPlaying={setPlaying} />
         <h1>
           {mine ? (
             <Editable
@@ -249,45 +188,23 @@ export default function Problem({ book }) {
             problem.title
           )}
         </h1>
-        {mine ? (
-          <div className="facts">
-            <label>
-              <span className="sr">Difficulty</span>
-              <select className={`level ${problem.difficulty}`} value={problem.difficulty} onChange={(e) => set({ difficulty: e.target.value })}>
-                <option>Easy</option>
-                <option>Medium</option>
-                <option>Hard</option>
-              </select>
-            </label>
-            <label>
-              <span className="sr">Topic</span>
-              <select value={problem.topic} onChange={(e) => set({ topic: e.target.value })}>
-                {[...new Set([problem.topic, 'No topic', ...TOPICS])].map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-        ) : (
-          <p className="facts">
-            <span className={`level ${problem.difficulty}`}>{problem.difficulty}</span> {problem.topic}
-          </p>
-        )}
+        <Facts problem={problem} mine={mine} set={set} />
 
-        {mine && (
+        {(mine || problem.statement) && (
           <details className="fold">
             <summary>The task{problem.statement ? '' : ', if you want the AI to know it'}</summary>
             <textarea
               rows="4"
               maxLength={4000}
+              readOnly={!mine}
               value={problem.statement || ''}
               aria-label="The task"
-              placeholder="Paste the text or the link of the problem"
+              placeholder="Paste the text or the link. An error message is good too"
               onChange={(e) => set({ statement: e.target.value })}
             />
             {isLink(problem.statement) && (
               <a href={problem.statement.trim()} target="_blank" rel="noreferrer">
-                Open the problem
+                Open the link
               </a>
             )}
           </details>
@@ -329,29 +246,36 @@ export default function Problem({ book }) {
               ))}
           </Trace>
         )}
-        {mine && <Add onAdd={add} />}
+        {mine && (
+          <Add
+            onAdd={(text, kind) => {
+              addThought(problem.id, text, kind);
+              setOpen(false);
+            }}
+          />
+        )}
 
         {(mine || problem.solution) && (
           <details className="fold solution" open={!!problem.solution}>
-            <summary>{mine ? 'My solution' : 'The solution they wrote'}</summary>
+            <summary>{type.result[0]}</summary>
             <textarea
-              className="code"
-              rows="6"
+              className={type.id === 'code' || type.id === 'review' ? 'code' : ''}
+              rows="4"
               maxLength={8000}
               spellCheck="false"
               readOnly={!mine}
               value={problem.solution || ''}
-              aria-label="Solution"
-              placeholder="Paste your code when it works"
+              aria-label={type.result[0]}
+              placeholder={type.result[1]}
               onChange={(e) => set({ solution: e.target.value })}
             />
             <label>
-              How fast, and how much memory?
+              {type.result[2]}
               <input
-                maxLength={80}
+                maxLength={200}
                 readOnly={!mine}
                 value={problem.cost || ''}
-                placeholder="O(n) time, O(n) memory"
+                placeholder={type.result[3]}
                 onChange={(e) => set({ cost: e.target.value })}
               />
             </label>
@@ -361,11 +285,7 @@ export default function Problem({ book }) {
       </section>
 
       <div className="tabs" role="tablist" aria-label="Parts of this page">
-        {[
-          ['notes', 'Notes', 'pages'],
-          ['ask', 'Ask the AI', 'send'],
-          ['explain', 'In order', 'parts']
-        ].map(([name, words, icon]) => (
+        {TABS.map(([name, words, icon]) => (
           <button key={name} type="button" role="tab" className={`tab-${name}`} aria-selected={tab === name} onClick={() => setTab(name)}>
             <Icon name={icon} />
             {words}
@@ -373,8 +293,11 @@ export default function Problem({ book }) {
         ))}
       </div>
       <aside className="panel" aria-label="AI">
-        <div hidden={tab === 'explain'}>
+        <div hidden={tab !== 'ask' && tab !== 'notes'}>
           <Ask book={book} problem={problem} />
+        </div>
+        <div hidden={tab !== 'interview'}>
+          <Interview book={book} problem={problem} />
         </div>
         <div hidden={tab !== 'explain'}>
           <Order book={book} problem={problem} open={open} setOpen={setOpen} showNotes={() => setTab('notes')} />
@@ -382,4 +305,39 @@ export default function Problem({ book }) {
       </aside>
     </div>
   );
+}
+
+const Missing = ({ title, children }) => (
+  <div className="page">
+    <h1>{title}</h1>
+    <p className="lead">
+      {children} <Link to="/">All pages</Link>
+    </p>
+  </div>
+);
+
+export default function Problem({ book }) {
+  const { id } = useParams();
+  const problem = book.problems.find((p) => p.id === id) || EXAMPLES.find((e) => e.id === id);
+  if (problem) return <Page book={book} problem={problem} />;
+  if (book.server === 'waking') return <Missing title="Looking for this page.">The server is waking up, that can take a minute.</Missing>;
+  return <Missing title="There is no such page.">It may have been deleted, or it belongs to another notebook.</Missing>;
+}
+
+/** A page of somebody else, opened with their link. */
+export function Shared({ book }) {
+  const { id } = useParams();
+  const [found, setFound] = useState(null);
+  useEffect(() => {
+    let here = true;
+    shared(id)
+      .then((p) => here && setFound({ ...p, id: `shared-${id}`, example: true, shared: true }))
+      .catch((error) => here && setFound({ error: error.message }));
+    return () => {
+      here = false;
+    };
+  }, [id]);
+  if (!found) return <Missing title="Opening the page.">The server may be asleep, then this takes up to a minute.</Missing>;
+  if (found.error) return <Missing title="This page can't be opened.">{found.error}.</Missing>;
+  return <Page book={book} problem={found} />;
 }

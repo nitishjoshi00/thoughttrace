@@ -1,14 +1,24 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { snapshot, subscribe } from './notebook';
+import { EXAMPLES } from './examples';
 import Icon from './Icon';
 import Search from './Search';
 import Sidebar, { Brand } from './Sidebar';
 import Home from './pages/Home';
-import Problem from './pages/Problem';
+import How from './pages/How';
+import Problem, { Shared } from './pages/Problem';
+import Product from './pages/Product';
 import Review from './pages/Review';
 import Overview from './pages/Overview';
 import Built from './pages/Built';
+
+const NAMES = { '/how': 'How it works', '/built': 'Behind it', '/product': 'As a product', '/review': 'Come back to', '/overview': 'Overview' };
+function titleOf(path, book) {
+  const id = path.split('/')[2];
+  const name = NAMES[path] || [...book.problems, ...EXAMPLES].find((p) => p.id === id)?.title;
+  return name ? `${name} - ThoughtTrace` : 'ThoughtTrace, a notebook for how you think';
+}
 
 function Shell() {
   const book = useSyncExternalStore(subscribe, snapshot);
@@ -17,6 +27,7 @@ function Shell() {
   const [search, setSearch] = useState(false);
 
   useEffect(() => {
+    document.title = titleOf(pathname, snapshot());
     scrollTo(0, 0); // in braces, because newer browsers return something here, and React would take it for the clean-up
   }, [pathname]);
   useEffect(() => {
@@ -49,6 +60,9 @@ function Shell() {
           <Route path="/" element={<Home book={book} />} />
           <Route path="/problem/:id" element={<Problem key={pathname} book={book} />} />
           <Route path="/example/:id" element={<Problem key={pathname} book={book} />} />
+          <Route path="/shared/:id" element={<Shared key={pathname} book={book} />} />
+          <Route path="/how" element={<How />} />
+          <Route path="/product" element={<Product />} />
           <Route path="/review" element={<Review book={book} />} />
           <Route path="/overview" element={<Overview book={book} />} />
           <Route path="/built" element={<Built />} />

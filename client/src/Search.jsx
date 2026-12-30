@@ -7,16 +7,25 @@ import { fromLink } from './words';
 
 // Everything that is written on a page, from the most to the least important. The first line that fits is shown.
 const lines = (p) =>
-  [p.title, p.topic, ...p.thoughts.map((t) => t.raw_thought), p.statement, p.solution, p.reconstruction, ...(p.chat || []).map((m) => m.text)].filter(
-    Boolean
-  );
+  [
+    p.title,
+    p.topic,
+    ...p.thoughts.map((t) => t.raw_thought),
+    p.statement,
+    p.solution,
+    p.reconstruction,
+    p.writeup,
+    ...(p.chat || []).map((m) => m.text)
+  ].filter(Boolean);
 
 function find(pages, words) {
   return pages.flatMap((p) => {
     const all = lines(p);
     const text = all.join(' ').toLowerCase();
     if (!words.every((w) => text.includes(w))) return [];
-    const line = all.slice(2).find((l) => words.some((w) => l.toLowerCase().includes(w)));
+    const has = (l, w) => l.toLowerCase().includes(w);
+    const rest = all.slice(2);
+    const line = rest.find((l) => words.every((w) => has(l, w))) || rest.find((l) => words.some((w) => has(l, w)));
     const hit = line ? line.toLowerCase().indexOf(words.find((w) => line.toLowerCase().includes(w))) : 0;
     const at = hit > 24 ? line.indexOf(' ', hit - 24) + 1 : 0; // a little before the word, and not in the middle of another one
     const first = words.length ? all.findIndex((l) => words.some((w) => l.toLowerCase().includes(w))) : 0;
@@ -36,7 +45,9 @@ export default function Search({ book, close }) {
     ['All pages', () => go('/')],
     ['Come back to', () => go('/review')],
     ['Overview', () => go('/overview')],
-    ["How it's built", () => go('/built')],
+    ['See how it works', () => go('/how')],
+    ['Behind it: the code and its problems', () => go('/built')],
+    ['As a product: costs and plans', () => go('/product')],
     ['Switch between paper and blackboard', turnLight]
   ].filter(([name]) => words.every((w) => name.toLowerCase().includes(w)));
   const found = [

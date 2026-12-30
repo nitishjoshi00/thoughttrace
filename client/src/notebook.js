@@ -3,6 +3,7 @@
 // waits for a sleeping server, and nothing gets lost when the database is away. The ids are made here,
 // so sending the same change twice does no harm.
 import { request, stream } from './api';
+import { askBrowser } from './browserAi';
 
 const KEY = 'tt-notebook';
 const read = () => {
@@ -134,12 +135,13 @@ const putBack = (list, i, item) => [...list.slice(0, i), item, ...list.slice(i)]
 /* ---------- what the pages can do ---------- */
 export const NEW = 'New page';
 
-export function addProblem({ title = NEW, statement = '' } = {}) {
+export function addProblem({ title = NEW, statement = '', type = 'code' } = {}) {
   const old = title === NEW && state.problems.find((p) => p.title === NEW && !p.thoughts.length && !p.chat && !p.statement);
   if (old) return old.id; // no pile of empty pages
   const problem = {
     id: crypto.randomUUID(),
     title: title.trim().slice(0, 120),
+    type,
     difficulty: 'Medium',
     topic: 'No topic',
     created_at: now(),
@@ -148,7 +150,7 @@ export function addProblem({ title = NEW, statement = '' } = {}) {
   write([problem, ...state.problems], {
     method: 'POST',
     path: '/problems',
-    body: { id: problem.id, title: problem.title, difficulty: problem.difficulty, topic: problem.topic }
+    body: { id: problem.id, title: problem.title, type, difficulty: problem.difficulty, topic: problem.topic }
   });
   if (statement) updateProblem(problem.id, { statement });
   return problem.id;
@@ -169,8 +171,8 @@ export function removeProblem(id) {
     () => putBack(state.problems, i, problem)
   );
 }
-export function addThought(id, text, kind = 'idea') {
-  const thought = { id: crypto.randomUUID(), raw_thought: text.trim().slice(0, 1000), kind, at: now() };
+export function addThought(id, text, kind = 'idea', at = now()) {
+  const thought = { id: crypto.randomUUID(), raw_thought: text.trim().slice(0, 1000), kind, at };
   write(
     change(id, (p) => ({ ...p, thoughts: [...p.thoughts, thought] })),
     { method: 'POST', path: `/problems/${id}/thoughts`, body: thought }
@@ -204,45 +206,116 @@ export const isDue = (p) => !!p.review_at && new Date(p.review_at) <= new Date()
 
 /* ---------- the AI ---------- */
 const stops = {};
-// The page travels with the question, so this also works while the database is away. The answer goes on when you leave the page.
-async function live(problem, what, body, done) {
-  const key = `${problem.id}/${what}`;
+// One job of the AI: ask, interview, explain or writeup. The page travels with it, so this also works while the database is away.
+// It goes on when you leave the page. If no model on the server answers, the browser may have one of its own.
+async function live(problem, job, body, done) {
+  const key = `${problem.id}/${job}`;
   if (state.live[key]?.busy) return;
   const put = (part) => show({ live: { ...state.live, [key]: { ...state.live[key], ...part } } });
   put({ busy: true, since: Date.now(), text: '', error: '', question: body.question });
   stops[key] = new AbortController();
-  const { title, difficulty, topic, statement, solution, cost } = problem;
+  const { signal } = stops[key];
+  const onText = (text) => put({ text });
+  const { type, title, difficulty, topic, statement, solution, cost } = problem;
   const thoughts = problem.thoughts.slice(-60).map((t) => ({ text: t.raw_thought, kind: t.kind }));
+  const page = {
+    type,
+    title,
+    difficulty,
+    topic,
+    statement,
+    solution,
+    cost,
+    thoughts,
+    ...(problem.shared || (problem.example ? { example: true } : { id: problem.id }))
+  };
   try {
-    const text = await stream(
-      state.visitor,
-      `/ai/${what}`,
-      { title, difficulty, topic, statement, solution, cost, thoughts, ...body },
-      (sofar) => put({ text: sofar }),
-      stops[key].signal
-    );
-    if (text) done(text);
+    const result = await stream(state.visitor, `/ai/${job}`, { ...page, ...body }, onText, signal).catch(async (error) => {
+      const text = error.code === 'AI_DOWN' && (await askBrowser(error.messages, onText, signal).catch(() => null));
+      if (!text) throw error;
+      return { text };
+    });
+    if (result.text) done(result);
     put({ busy: false, text: '', question: undefined });
   } catch (error) {
-    put({ busy: false, text: '', error: stops[key].signal.aborted ? '' : error.message });
+    put({ busy: false, text: '', error: signal.aborted ? '' : error.message });
   }
 }
-export const stopAi = (id, what) => stops[`${id}/${what}`]?.abort();
-export const talkOf = (book, problem) => (problem.example ? book.tried[problem.id] : problem.chat) || [];
+export const stopAi = (id, job) => stops[`${id}/${job}`]?.abort();
+
+// A talk belongs to the page. On an example or on somebody else's page it only lives as long as the tab.
+export const talkOf = (book, problem, field = 'chat') => (problem.example ? book.tried[`${problem.id}/${field}`] : problem[field]) || [];
+function setTalk(problem, field, talk) {
+  if (problem.example) show({ tried: { ...state.tried, [`${problem.id}/${field}`]: talk } });
+  else updateProblem(problem.id, { [field]: talk.slice(-60) });
+}
+export const clearTalk = (problem, field = 'chat') => setTalk(problem, field, []);
 
 export function explain(problem) {
-  return live(problem, 'explain', {}, (reconstruction) => updateProblem(problem.id, { reconstruction }));
+  return live(problem, 'explain', {}, ({ text }) => updateProblem(problem.id, { reconstruction: text.slice(0, 8000) }));
 }
+export function writeUp(problem) {
+  return live(problem, 'writeup', {}, ({ text }) => updateProblem(problem.id, { writeup: text.slice(0, 8000) }));
+}
+const says = ({ text, answer, used }) => ({ who: 'ai', text: text.slice(0, 6000), ...(answer && { answer }), ...(used && { used }) });
 export function ask(problem, question) {
-  const before = talkOf(state, problem);
-  return live(problem, 'ask', { question, chat: before.slice(-10) }, (text) => {
-    const chat = [...talkOf(state, problem), { who: 'you', text: question }, { who: 'ai', text: text.slice(0, 6000) }].slice(-60);
-    if (problem.example) show({ tried: { ...state.tried, [problem.id]: chat } });
-    else updateProblem(problem.id, { chat });
+  const bare = talkOf(state, problem).slice(-10);
+  return live(problem, 'ask', { question, chat: bare }, (result) => {
+    setTalk(problem, 'chat', [...talkOf(state, problem), { who: 'you', text: question }, says(result)]);
   });
 }
-export const clearTalk = (problem) =>
-  problem.example ? show({ tried: { ...state.tried, [problem.id]: [] } }) : updateProblem(problem.id, { chat: [] });
+/** The next step of the practice interview. Without an answer it begins. */
+export function interview(problem, answer) {
+  const talk = [...talkOf(state, problem, 'interview'), ...(answer ? [{ who: 'you', text: answer }] : [])];
+  return live(problem, 'interview', { question: answer, chat: talk }, (result) => setTalk(problem, 'interview', [...talk, says(result)]));
+}
+export const markOf = (talk) => Number(/Mark:\W*(\d+)/i.exec(talk?.at(-1)?.text || '')?.[1] ?? NaN);
+
+export function rate(problem, message, good) {
+  setTalk(
+    problem,
+    'chat',
+    talkOf(state, problem).map((m) => (m.answer === message.answer ? { ...m, good } : m))
+  );
+  request(state.visitor, 'POST', '/ai/rate', { answer: message.answer, good }).catch(() => {}); // it helps us, not the reader, so it may get lost
+}
+
+/* ---------- sharing, taking along, taking back ---------- */
+export const shareLink = (p) => `${location.origin}/shared/${p.share_id}`;
+export function share(problem, on) {
+  updateProblem(problem.id, { share_id: on ? crypto.randomUUID() : null });
+}
+
+export function putIn(pages) {
+  const known = new Set(state.problems.map((p) => p.id));
+  let n = 0;
+  for (const p of pages) {
+    if (!p?.title || known.has(p.id)) continue;
+    const id = addProblem({ title: String(p.title), type: p.type || 'code' });
+    for (const t of p.thoughts || []) addThought(id, String(t.raw_thought), t.kind, t.at);
+    const fields = [
+      'difficulty',
+      'topic',
+      'statement',
+      'solution',
+      'cost',
+      'reconstruction',
+      'writeup',
+      'chat',
+      'interview',
+      'pinned',
+      'review_at',
+      'review_step'
+    ].filter((f) => p[f]);
+    if (fields.length) updateProblem(id, Object.fromEntries(fields.map((f) => [f, p[f]])));
+    n++;
+  }
+  return n;
+}
+export async function forgetEverything() {
+  await request(state.visitor, 'DELETE', '/problems');
+  save({ visitor: crypto.randomUUID(), problems: [], outbox: [] });
+}
 
 export const link = () => `${location.origin}/#notebook=${state.visitor}`;
 
