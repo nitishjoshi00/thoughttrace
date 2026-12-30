@@ -4,6 +4,7 @@ import { addProblem, ask, isDue, markOf, snapshot } from '../notebook';
 import { EXAMPLES } from '../examples';
 import { TYPES, typeOf } from '../types';
 import { asks, count, fromText, isQuestion } from '../words';
+import { Tell } from '../Broke';
 import Icon from '../Icon';
 import Trace, { Scribble } from '../Trace';
 
@@ -192,7 +193,8 @@ function Notebook({ problems }) {
 const Foot = () => (
   <footer>
     <p>
-      Made by <a href="https://nitishjoshi.netlify.app">Nitish Joshi</a>, a backend engineer in Dublin.
+      Made by <a href="https://nitishjoshi.netlify.app">Nitish Joshi</a>, a backend engineer in Dublin. Did you break something?{' '}
+      <Tell>Tell me how</Tell>
     </p>
   </footer>
 );

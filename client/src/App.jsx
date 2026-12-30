@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { snapshot, subscribe } from './notebook';
 import { EXAMPLES } from './examples';
+import Broke, { Net } from './Broke';
 import Icon from './Icon';
 import Search from './Search';
 import Sidebar, { Brand } from './Sidebar';
@@ -59,28 +60,30 @@ function Shell() {
       <Sidebar book={book} open={menu} close={() => setMenu(false)} search={() => setSearch(true)} />
       {menu && <div className="shade" onClick={() => setMenu(false)} />}
       <main>
-        <Routes>
-          <Route path="/" element={<Home book={book} />} />
-          <Route path="/problem/:id" element={<Problem key={pathname} book={book} />} />
-          <Route path="/example/:id" element={<Problem key={pathname} book={book} />} />
-          <Route path="/shared/:id" element={<Shared key={pathname} book={book} />} />
-          <Route path="/how" element={<How />} />
-          <Route path="/product" element={<Product />} />
-          <Route path="/review" element={<Review book={book} />} />
-          <Route path="/overview" element={<Overview book={book} />} />
-          <Route path="/built" element={<Built />} />
-          <Route
-            path="*"
-            element={
-              <div className="page">
-                <h1>This page is empty.</h1>
-                <p className="lead">
-                  <Link to="/">Back to the notebook</Link>
-                </p>
-              </div>
-            }
-          />
-        </Routes>
+        <Net key={pathname}>
+          <Routes>
+            <Route path="/" element={<Home book={book} />} />
+            <Route path="/problem/:id" element={<Problem key={pathname} book={book} />} />
+            <Route path="/example/:id" element={<Problem key={pathname} book={book} />} />
+            <Route path="/shared/:id" element={<Shared key={pathname} book={book} />} />
+            <Route path="/how" element={<How />} />
+            <Route path="/product" element={<Product />} />
+            <Route path="/review" element={<Review book={book} />} />
+            <Route path="/overview" element={<Overview book={book} />} />
+            <Route path="/built" element={<Built />} />
+            <Route
+              path="*"
+              element={
+                <div className="page">
+                  <h1>This page is empty.</h1>
+                  <p className="lead">
+                    <Link to="/">Back to the notebook</Link>
+                  </p>
+                </div>
+              }
+            />
+          </Routes>
+        </Net>
       </main>
       {search && <Search book={book} close={() => setSearch(false)} />}
       {book.toast && (
@@ -97,10 +100,19 @@ function Shell() {
   );
 }
 
+// Outside of the shell, so that the form still opens when the shell has fallen over.
+function Report() {
+  const { report } = useSyncExternalStore(subscribe, snapshot);
+  return report && <Broke about={report.about} />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <Shell />
+      <Net>
+        <Shell />
+      </Net>
+      <Report />
     </BrowserRouter>
   );
 }

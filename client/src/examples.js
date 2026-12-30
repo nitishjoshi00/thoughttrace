@@ -42,87 +42,96 @@ You say that the earth's pull slowed the moon down. How can a pull slow down som
 Answers: all of it, in the course of one lap. No, it gets as much sun as our side. The big moons of Jupiter, for example.`
   },
   {
-    id: 'brackets',
+    id: 'longest-substring',
     type: 'code',
-    title: 'Do the brackets match?',
-    difficulty: 'Easy',
-    topic: 'Stacks and queues',
-    statement: `You get a text with the brackets ( ) [ ] { }. Return true if each one is closed by the right partner and in the right order.
-https://leetcode.com/problems/valid-parentheses/`,
-    brief: `ASKS: You get a row of brackets, and you say yes or no: does every bracket that opens also close, in the right order?
-CATCH: Counting them isn't enough, because the order matters too.
-EXAMPLE: ([]) is fine. ([)] is not, because the round one closes while the square one is still open.`,
+    title: 'Longest Substring Without Repeating Characters',
+    topic: 'Strings',
+    statement: `You get a text. How long is the longest piece of it in which no letter comes twice?
+https://leetcode.com/problems/longest-substring-without-repeating-characters/`,
+    brief: `ASKS: You get a row of letters and look for the longest piece of it in which no letter comes twice.
+CATCH: You could check every piece, but 1,000 letters already have half a million of them.
+EXAMPLE: In abcabcbb the answer is 3, for abc. In bbbbb it is only 1.`,
     thoughts: [
-      'just count them: as many open as closed',
-      ['no, )( has one of each and is still wrong', 'dead end', 3],
-      ['the one that opened last has to close first!', 'aha', 6],
-      'like plates: put each open one on a pile, and take the top one off when it closes',
-      ['what if something is left on the pile at the end?', 'question', 2]
+      'take every piece and check it for doubles',
+      ['1,000 letters have half a million pieces. way too slow', 'dead end', 3],
+      ['keep a window instead, and stretch it as long as all letters are different', 'aha', 6],
+      ['and when a letter comes again? start from zero?', 'question', 2],
+      ['no! only the left side moves, until that letter is out', 'aha', 5],
+      'abba: at the second b the window shrinks to just b. so the last a is fine again'
     ],
-    solution: `function matches(text) {
-  const partner = { ')': '(', ']': '[', '}': '{' };
-  const pile = [];
-  for (const c of text) {
-    if (!partner[c]) pile.push(c);
-    else if (pile.pop() !== partner[c]) return false;
+    solution: `int longest(String text) {
+  Set<Character> window = new HashSet<>();
+  int left = 0, best = 0;
+  for (char c : text.toCharArray()) {
+    while (window.contains(c)) window.remove(text.charAt(left++));
+    window.add(c);
+    best = Math.max(best, window.size());
   }
-  return pile.length === 0;
+  return best;
 }`,
-    cost: 'One walk through the text. The pile is never longer than the text.',
+    cost: 'O(n). Each letter goes in once and out at most once',
     reconstruction: `## How your thinking flowed
-You started with counting, and broke it yourself with two brackets, )(. That showed you that the order matters. Then you looked at who has to close first, and found that it's always the one that opened last. A pile of plates does exactly that, so the code uses one.
+You began with every possible piece, and then you did the sum: half a million of them for only 1,000 letters. So you looked for something that doesn't start over each time, and kept one window that you stretch. When a letter came back, you almost threw the window away. Then you saw that only its left side has to move. This is called a **sliding window**, and interviewers love it.
 
 ## Strengths
-You found the smallest example that breaks your own idea. Two characters told you more than a long text would have.
+You put a number on your first idea before you dropped it. And you tried the new one on abba, four letters that break many finished solutions.
 
 ## Sharpen this
-Your last question decides the last line of the code. Say in one sentence what a bracket that is left on the pile means.`,
-    writeup: `I get a text with brackets and have to say whether each one is closed by the right partner, in the right order. My first idea was counting, but )( has one of each and is still wrong, so the order matters.
+There is a loop inside a loop in your code, and that usually means slow. Count it for abba: how often does a letter go in, and how often does one come out? What does that tell you about 1,000 letters?`,
+    writeup: `I get a text and look for the longest piece in which no letter comes twice. The simple way is to check every piece. But 1,000 letters have half a million of them, so that is too slow.
 
-What helped was asking which bracket has to close first. It's always the one that opened last. That's how a pile of plates works, so I put each open bracket on a pile. When one closes, I take the top one off and check whether they belong together.
+Instead I use a sliding window, a piece of the text in which all letters are different. I stretch it to the right, one letter at a time. If the new letter is already inside, I take letters out on the left until it is gone. The biggest window I ever had is the answer.
 
-I walk through the text once. At the end the pile has to be empty, because anything left on it was never closed.`
+Each letter goes in once and comes out at most once, so the time grows with the length of the text. That is O(n).
+
+I also tried abba. At the second b the window shrinks to just that b, so the last a is allowed again, and the answer is 2.`
   },
   {
-    id: 'short-links',
+    id: 'whatsapp',
     type: 'design',
-    title: 'Short links, like bit.ly',
-    topic: 'APIs',
+    title: 'Design WhatsApp',
+    topic: 'Messaging',
     statement:
-      'Design a service that makes short links. Somebody pastes a long address and gets a short one. Whoever opens the short one lands on the long one. It should work for a million people.',
-    brief: `ASKS: Somebody pastes a very long web address and gets a tiny one back. Whoever clicks on the tiny one has to land on the long one.
-CATCH: Two long addresses must never get the same tiny one, and it has to stay fast when a million people click.
-EXAMPLE: shop.com/shoes/red/size-42?from=mail becomes sho.rt/cb. Click on it, and you are in the shop.`,
+      'Interview question: design a chat like WhatsApp. Two people write to each other, no message may get lost, and it should work for 100 million phones.',
+    brief: `ASKS: Two people write to each other on their phones. Build the part in the middle that takes a message from one phone and brings it to the other.
+CATCH: If you only pass messages on, everything that is sent to a phone that is switched off is gone.
+EXAMPLE: Anna writes "hi" while Ben sits in a plane. Two hours later he lands and switches his phone on, and there is her "hi".`,
     thoughts: [
-      'six random letters for each link',
-      ['and if the same six come up twice? then I overwrite somebody', 'dead end', 4],
-      ['just count! link number 125 becomes "cb". never the same twice', 'aha', 8],
-      ['people open links far more often than they make them', 'aha', 5],
-      'so keep the popular ones in memory, and ask the database only for the rest',
-      ['if I count, can somebody guess the next link?', 'question', 3]
+      'the phone sends it to the server, and the server gives it to the other phone. simple, no?',
+      ['and if the other phone is off?', 'question', 2],
+      ['save it first. send it when he is back', 'aha', 3],
+      ['every phone asks once a second "anything new?" 100 million questions a second, the server dies', 'dead end', 5],
+      ['a WebSocket! the line stays open, so the server can speak first', 'aha', 6],
+      ["one server can't hold all the lines. Anna is on server 1, Ben on server 7. how does server 1 find him?", 'question', 4],
+      ['a shared list of who is on which server, like the reception of a hotel', 'aha', 8],
+      ['and the ticks are only tiny messages that go back', 'aha', 3]
     ],
-    solution: `Make a link: save the long address in a table, take the number of the row, write that number with letters and digits.
-Open a link: look in memory first, then in the table, and send the browser on.`,
-    cost: 'The one place that counts, because everybody who makes a link waits for it. Then each server gets its own block of numbers.',
+    solution: `A message comes in: save it, look up in the shared list where Ben is, and pass it on to that server. It goes to his phone through the open line.
+Ben is offline: the message waits in the database. When he is back, he gets everything that he hasn't confirmed yet.
+The ticks: his phone sends "got it", and later "read it", the same way back.`,
+    cost: 'The shared list, because every single message asks it. So it has to be fast, and there has to be a second copy',
     reconstruction: `## How your thinking flowed
-Random letters were the first idea, until you asked what happens when the same ones come up twice. Counting solved that, because a number never comes back. Then you looked at how people use it: links are made once and opened many times. So you made opening fast, and kept the popular ones in memory.
+You began with the simplest thing that could work, and then you switched one phone off in your head. That is why saving comes before sending. Next you let every phone ask once a second, did the sum, and dropped it. With a **WebSocket** the line stays open, so the server speaks first. One server can't hold all those lines, and that brought you to the reception: a shared list that knows where everybody is.
 
 ## Strengths
-You looked at what people do most, and spent your effort there.
+You broke your own design twice, once with a phone that is off and once with 100 million phones. Both times you saw exactly what broke, and so you knew what to change.
 
 ## Sharpen this
-Your last question is a real one. If link 125 exists, so does 126. When would that be a problem, and what could you mix in so that nobody can count along?`,
+Server 7 crashes, and the list still says that Ben is there. Anna writes to him now. Follow her message step by step: where does it end up, and who notices?`,
     writeup: `## What it has to do
-Turn a long address into a short one, and send everybody who opens the short one to the long one. Opening happens far more often than making.
+Bring a message from one phone to the other, even if that phone is off right now. No message gets lost. 100 million phones at once.
 
 ## The parts
-A table with a number and the long address. The number, written with letters and digits, is the short link. The popular links are also kept in memory.
+- **Database:** every message is saved here before anything else happens.
+- **Chat servers:** each phone keeps one line open to one of them, a WebSocket.
+- **The shared list:** it knows which phone is on which server, like the reception of a hotel.
+- **The ticks:** small messages that go back, "got it" and "read it".
 
 ## What I gave up
-Links can be guessed, because they are counted. Private links would need something random.
+A message can arrive twice. If the "got it" is lost on the way, the server sends it again. So every message has an id, and the phone drops the second one.
 
 ## What breaks first
-The counter. Then each server gets its own block of numbers and counts by itself.`
+The shared list, because every message asks it. It needs a second copy, and it has to forget phones whose line is dead.`
   },
   {
     id: 'slow-orders',

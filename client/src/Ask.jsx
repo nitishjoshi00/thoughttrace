@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ask, clearTalk, FORGOT, rate, remind, stopAi, talkOf } from './notebook';
+import { FORGOT } from './answers';
+import { Tell } from './Broke';
+import { ask, clearTalk, rate, remind, stopAi, talkOf } from './notebook';
 import { typeOf } from './types';
 import Answer from './Answer';
 import Icon from './Icon';
 import Working from './Working';
 
-/** The older pages that the AI was given with the question. */
-function Used({ ids, book }) {
-  const pages = ids.map((id) => book.problems.find((p) => p.id === id)).filter(Boolean);
+/** The AI is given up to two older pages. A link to one only helps when the answer talks about it. */
+function Used({ ids, text, book }) {
+  const pages = ids.map((id) => book.problems.find((p) => p.id === id)).filter((p) => p && text.toLowerCase().includes(p.title.toLowerCase()));
   if (!pages.length) return null;
   return (
     <p className="used">
-      It also looked at{' '}
+      Your page{' '}
       {pages.map((p, i) => (
         <span key={p.id}>
           {i > 0 && ' and '}
@@ -61,7 +63,7 @@ export default function Ask({ book, problem }) {
         {talk.map((m, i) => (
           <div key={i} className={`says ${m.who}`}>
             {m.who === 'ai' ? <Answer text={m.text} /> : <p>{m.text}</p>}
-            {m.used && <Used ids={m.used} book={book} />}
+            {m.used && <Used ids={m.used} text={m.text} book={book} />}
           </div>
         ))}
         {last?.answer && !live.busy && !live.question && (
@@ -76,10 +78,17 @@ export default function Ask({ book, problem }) {
                   No
                 </button>
               </>
-            ) : (
+            ) : last.good ? (
               'Thanks, that is counted.'
+            ) : (
+              <>
+                Sorry about that. <Tell about={`I asked: ${talk.at(-2)?.text}\n\nThe answer was:\n${last.text}`}>Tell me what was wrong</Tell>
+              </>
             )}
           </p>
+        )}
+        {last?.saved && !live.busy && !live.question && (
+          <p className="rate">This answer was written in advance, like the page. Ask something of your own, and the AI answers.</p>
         )}
         {live.question && (
           <div className="says you">
@@ -100,7 +109,8 @@ export default function Ask({ book, problem }) {
             {live.error}{' '}
             <button type="button" className="link" onClick={() => send(live.question)}>
               Ask again
-            </button>
+            </button>{' '}
+            or <Tell about={`I asked: ${live.question}\n\nWhat the app said: ${live.error}`}>tell me how you broke it</Tell>
           </p>
         )}
         <i ref={end} />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { clearTalk, interview, markOf, stopAi, talkOf } from './notebook';
+import { Tell } from './Broke';
+import { clearTalk, interview, markOf, showInterview, stopAi, talkOf, written } from './notebook';
 import useVoice, { canListen } from './useVoice';
 import Icon from './Icon';
 import Working from './Working';
@@ -18,10 +19,13 @@ export default function Interview({ book, problem }) {
   const mark = markOf(talk);
   const over = answered >= QUESTIONS && talk.at(-1)?.who === 'ai';
   const empty = !problem.thoughts.length && !problem.solution;
+  const finished = !!talk.length && talk === written(problem, 'interview'); // the one that comes with an example
 
   useEffect(() => {
-    if (talk.length || live.busy) end.current?.scrollIntoView({ block: 'nearest', behavior: live.text ? 'auto' : 'smooth' });
-  }, [talk.length, live.busy, live.text, live.error]);
+    if (finished)
+      end.current?.parentElement.scrollTo(0, 0); // to be read from the beginning
+    else if (talk.length || live.busy) end.current?.scrollIntoView({ block: 'nearest', behavior: live.text ? 'auto' : 'smooth' });
+  }, [talk.length, finished, live.busy, live.text, live.error]);
 
   const send = (e) => {
     e.preventDefault();
@@ -42,6 +46,14 @@ export default function Interview({ book, problem }) {
         <button type="button" className="btn" disabled={empty} onClick={() => interview(problem)}>
           Start the interview
         </button>
+        {written(problem, 'interview') && (
+          <>
+            <p>Not sure what to say? Read a finished one first. One answer in it isn't good, on purpose.</p>
+            <button type="button" className="btn plain" onClick={() => showInterview(problem)}>
+              Read a finished interview
+            </button>
+          </>
+        )}
         {empty && <p>Write at least one thought first, so that there is something to ask about.</p>}
         {live.error && (
           <p className="wrong" role="alert">
@@ -53,7 +65,13 @@ export default function Interview({ book, problem }) {
   return (
     <div className="ask">
       <div className="talk" aria-live="polite">
-        <p className="round-of">{over ? 'The interview is over' : `Question ${Math.min(QUESTIONS, answered + 1)} of ${QUESTIONS}`}</p>
+        <p className="round-of">
+          {finished
+            ? 'A finished interview, written in advance'
+            : over
+              ? 'The interview is over'
+              : `Question ${Math.min(QUESTIONS, answered + 1)} of ${QUESTIONS}`}
+        </p>
         {talk.map((m, i) =>
           over && i === talk.length - 1 ? (
             <div key={i} className="says ai result">
@@ -90,15 +108,23 @@ export default function Interview({ book, problem }) {
             {live.error}{' '}
             <button type="button" className="link" onClick={() => interview(problem, live.question)}>
               Try again
-            </button>
+            </button>{' '}
+            or <Tell about={`In the interview I said: ${live.question}\n\nWhat the app said: ${live.error}`}>tell me how you broke it</Tell>
           </p>
         )}
         <i ref={end} />
       </div>
       {over ? (
         <div className="write">
-          <button type="button" className="btn" onClick={() => clearTalk(problem, 'interview')}>
-            Do it again
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              clearTalk(problem, 'interview');
+              if (finished) interview(problem);
+            }}
+          >
+            {finished ? "Now it's your turn" : 'Do it again'}
           </button>
         </div>
       ) : (

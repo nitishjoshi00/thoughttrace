@@ -4,6 +4,7 @@
 // so sending the same change twice does no harm.
 import { request, stream } from './api';
 import { askBrowser } from './browserAi';
+import { ANSWERS, FORGOT } from './answers';
 import { firstLink, isCut, isQuestion, parts } from './words';
 
 const KEY = 'tt-notebook';
@@ -23,14 +24,21 @@ const saved = read();
 if (invited) history.replaceState(null, '', location.pathname);
 const start = isId(invited) && invited !== saved.visitor ? { visitor: invited } : saved;
 
+// One damaged page may not take the whole notebook down.
+const list = (v) => (Array.isArray(v) ? v : []);
+const whole = (p) => ({ ...p, thoughts: list(p.thoughts).filter((t) => typeof t?.raw_thought === 'string') });
+
 let state = {
   visitor: start.visitor || crypto.randomUUID(),
-  problems: start.problems || [],
-  outbox: start.outbox || [],
+  problems: list(start.problems)
+    .filter((p) => p?.id && typeof p.title === 'string')
+    .map(whole),
+  outbox: list(start.outbox),
   server: 'waking', // or: awake, no database, away
   live: {}, // what the AI is writing right now, by page
   tried: {}, // talks on the example pages, which are never saved
   known: {}, // which problem the AI thinks you mean, until you say yes or no
+  report: null, // "Did you break the app?" is open, and this is what the app already knows about it
   toast: null // a short message at the bottom, sometimes with an undo
 };
 const listeners = new Set();
@@ -261,15 +269,23 @@ export function writeUp(problem) {
   return live(problem, 'writeup', {}, ({ text }) => updateProblem(problem.id, { writeup: text.slice(0, 8000) }));
 }
 const says = ({ text, answer, used }) => ({ who: 'ai', text: text.slice(0, 6000), ...(answer && { answer }), ...(used && { used }) });
+// The examples have their answers with them. So they come at once, and they come every time.
+export const written = (problem, what) => (!problem.shared && ANSWERS[problem.id]?.[what]) || null;
+const fromSaved = (problem, question) => {
+  const text = written(problem, question);
+  if (text) setTalk(problem, 'chat', [...talkOf(state, problem), { who: 'you', text: question }, { who: 'ai', text, saved: true }]);
+  return !!text;
+};
 export function ask(problem, question) {
+  if (fromSaved(problem, question)) return;
   const bare = talkOf(state, problem).slice(-10);
   return live(problem, 'ask', { question, chat: bare }, (result) => {
     setTalk(problem, 'chat', [...talkOf(state, problem), { who: 'you', text: question }, says(result)]);
   });
 }
 /** For somebody who learned this once and has forgotten it. The answer uses their own notes, and lands in the talk. */
-export const FORGOT = 'I forgot this. Explain it to me again.';
 export function remind(problem) {
+  if (fromSaved(problem, FORGOT)) return;
   const done = (result) => setTalk(problem, 'chat', [...talkOf(state, problem), { who: 'you', text: FORGOT }, says(result)]);
   return live(problem, 'remind', { question: FORGOT }, done, 'ask');
 }
@@ -317,6 +333,8 @@ export function brief(problem) {
   });
 }
 
+/** An example has a finished interview, so that you can see what you are in for. */
+export const showInterview = (problem) => setTalk(problem, 'interview', written(problem, 'interview'));
 /** The next step of the practice interview. Without an answer it begins. */
 export function interview(problem, answer) {
   const talk = [...talkOf(state, problem, 'interview'), ...(answer ? [{ who: 'you', text: answer }] : [])];
@@ -332,6 +350,12 @@ export function rate(problem, message, good) {
   );
   request(state.visitor, 'POST', '/ai/rate', { answer: message.answer, good }).catch(() => {}); // it helps us, not the reader, so it may get lost
 }
+
+/* ---------- "Did you break the app?" ---------- */
+export const openReport = (about = '') => show({ report: { about } });
+export const closeReport = () => show({ report: null });
+export const report = (what) =>
+  request(null, 'POST', '/reports', { id: crypto.randomUUID(), place: location.pathname, ...what, about: what.about?.slice(0, 4000) });
 
 /* ---------- sharing, taking along, taking back ---------- */
 export const shareLink = (p) => `${location.origin}/shared/${p.share_id}`;

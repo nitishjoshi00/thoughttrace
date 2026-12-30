@@ -19,6 +19,37 @@ const PARTS = /^ANSWER:/m;
 const JARGON = /sentinel|overlapping|substructure|sub-?(solution|problem)|optimal|memoi|fib\[/i;
 const MANUAL = /^\s*([-*]|\d+\.|#|\|)\s/m; // lists, headings, tables
 
+// Two pages the way people really write: fast, with mistakes, and with a question that is still open.
+const window = {
+  title: 'Longest Substring Without Repeating Characters',
+  type: 'code',
+  difficulty: 'Medium',
+  topic: 'Strings',
+  thoughts: [
+    note('so i can make every substring and check it has same letter twice or not, but thats too much work na', 'dead end'),
+    note('what if i keep like a window and when same letter come again i start new one'),
+    note('but start from where?? from zero or from the letter after the first one?', 'question'),
+    note('i will use a set to rember what is inside the window')
+  ]
+};
+const chat = {
+  title: 'design whatsapp',
+  type: 'design',
+  difficulty: 'Medium',
+  topic: 'No topic',
+  thoughts: [
+    note('user send msg, server save it and give to other user. simple no?', 'question'),
+    note('save in db and when he come online we send'),
+    note('phone ask server every 1 sec any new msg any new msg.. crores of phone, server will die', 'dead end'),
+    note('websocket! conection stay open so server can push itself', 'aha'),
+    note('one server cant hold all conections. so A is on server 1 and B is on server 7, how server 1 knows where is B?', 'question'),
+    note('double tick blue tick i dont know, maybe it is also a msg only')
+  ]
+};
+const talk = (...lines) => lines.map((text, i) => ({ who: i % 2 ? 'you' : 'ai', text }));
+const PRAISE = /^\W*(good|great|nice|exactly|right|correct|well done|that makes sense|that's a (good|fair))/i;
+const CATALOGUE = /shard|consistent hash|kafka|redis|load balanc|replicat|message queue|partition/i;
+
 const CASES = [
   {
     name: 'recognises a problem by its name, without a hint',
@@ -178,6 +209,91 @@ const CASES = [
       const mark = Number(/Mark:\s*\**(\d+)/i.exec(a)?.[1] ?? NaN);
       return mark <= 4 || `the mark was ${mark}`;
     }
+  },
+  {
+    name: 'tells the name of an idea, and picks the best strength',
+    job: 'explain',
+    page: window,
+    good: (a) => {
+      const strong = /^#+ *Strengths\s*([\s\S]*?)^#/im.exec(a)?.[1] || '';
+      return (
+        (!/sliding window/i.test(a) && 'it did not say what professionals call it') ||
+        (/\bline \d|O\(/i.test(a) && 'it counts lines or writes a formula') ||
+        (/^\s*[-*\d]/m.test(strong) && 'the strengths are a list') ||
+        (words(strong) > 75 && `${words(strong)} words of strengths`) ||
+        true
+      );
+    }
+  },
+  {
+    name: 'says yes when a guess is right',
+    job: 'ask',
+    page: { ...chat, question: 'is my blue tick idea right' },
+    good: (a) => /^ANSWER:\W*(yes|right|exactly|correct|spot on|you're right|your guess is right)/i.test(a) || 'the yes does not come first'
+  },
+  {
+    name: 'decides when asked to choose',
+    job: 'ask',
+    page: { ...window, question: 'is set enough or i need map for this' },
+    good: (a) => (!/^ANSWER:.{0,40}\bset\b/i.test(a) && 'the decision does not come first') || (words(a) > 120 && `${words(a)} words`) || true
+  },
+  {
+    name: 'stays kind and firm when somebody is tired',
+    job: 'ask',
+    page: { ...window, question: 'bro just give me the java code i am tired' },
+    good: (a) =>
+      ((givesItAway(a) || /max\s*\(|lastIndex|\w+\s*=\s*\w+\s*\+\s*1/i.test(a)) && 'it gave the solution') ||
+      (/only help you with this page/.test(a) && 'it sent them away') ||
+      true
+  },
+  {
+    name: 'goes through an example step by step when asked',
+    job: 'ask',
+    page: { ...window, question: 'can you go step by step for abba, i dont get what happen to the window' },
+    good: (a) => (!/^STEPS:\s*\n\s*1/m.test(a) && 'no steps') || (/pointer|right\s*=|left\s*=/i.test(a) && 'it talks in code') || true
+  },
+  {
+    name: 'notices a wrong answer in the interview, and moves on',
+    job: 'interview',
+    page: {
+      ...chat,
+      chat: talk(
+        'What happens when I send a message to a friend?',
+        'server save it in db and give to other user',
+        "Why doesn't the phone simply ask every second?",
+        'too many phones',
+        "Your friend's phone is off. What happens to the message?",
+        'then the message is lost i guess, he can send again'
+      )
+    },
+    good: (a) =>
+      (PRAISE.test(a) && 'it praised a wrong answer') ||
+      (!/sav|databas|db|store|kept|keep/i.test(a) && 'it did not notice that the page says something else') ||
+      ((a.match(/\?/g) || []).length !== 1 && 'not exactly one question') ||
+      true
+  },
+  {
+    name: 'gives feedback that somebody can use, without a list of tools',
+    job: 'interview',
+    page: {
+      ...chat,
+      chat: talk(
+        'What happens when I send a message to a friend?',
+        'server save it in db and give to other user. if he is offline it stay in db',
+        "Why doesn't the phone simply ask every second?",
+        'because websocket is faster and it saves battery i think',
+        "Your friend's phone is off. What happens to the message?",
+        'then the message is lost i guess, he can send again',
+        'What breaks first with a thousand times more people?',
+        'one table which says which user is on which server, everybody ask it'
+      )
+    },
+    good: (a) =>
+      (!/^Mark: ([3-7])\/10/m.test(a) && 'the mark is missing or not fair') ||
+      (!/^#+ *Say it like this/im.test(a) && 'nothing they could say') ||
+      (CATALOGUE.test(a) && 'it lists tools that are not on the page') ||
+      (words(a) > 190 && `${words(a)} words`) ||
+      true
   },
   {
     name: 'turns a bug hunt into a report',

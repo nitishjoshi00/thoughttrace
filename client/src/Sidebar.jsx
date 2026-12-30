@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { addProblem, isDue } from './notebook';
+import { addProblem, isDue, openReport } from './notebook';
 import { EXAMPLES } from './examples';
 import { turnLight, useNight } from './light';
 import Icon from './Icon';
@@ -69,7 +69,11 @@ export default function Sidebar({ book, open, close, search }) {
   const { problems } = book;
   const due = problems.filter(isDue).length;
   return (
-    <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Notebook" onClick={(e) => e.target.closest('a, .new, .find') && close()}>
+    <aside
+      className={`sidebar ${open ? 'open' : ''}`}
+      aria-label="Notebook"
+      onClick={(e) => e.target.closest('a, .new, .find, nav button') && close()}
+    >
       <div className="spine">
         <Brand />
         <button type="button" className="round shut" aria-label="Close the menu" onClick={close}>
@@ -117,6 +121,10 @@ export default function Sidebar({ book, open, close, search }) {
           <Icon name="coin" />
           As a product
         </NavLink>
+        <button type="button" aria-haspopup="dialog" onClick={() => openReport()}>
+          <Icon name="broken" />
+          Did you break it?
+        </button>
       </nav>
       <div className="foot">
         <Status book={book} />

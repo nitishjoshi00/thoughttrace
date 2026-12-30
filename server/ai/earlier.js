@@ -1,5 +1,7 @@
 // Before the AI answers, it may look at older pages of the same person. This finds the two that fit best.
 // PostgreSQL turns every page into its word stems ("counted" and "counting" are both "count"), and we count how many two pages share.
+// Long pages share a few words with everything ("one", "new", "every"), so the count is measured against the length of both.
+// In the pages I tried, different things came out below 0.17 and the same idea above 0.4.
 // This needs no extra service and no embeddings. What it can't do: see that "complement" and "what I still need" mean the same.
 const FIND = `
 WITH wanted AS (SELECT tsvector_to_array(to_tsvector('english', $3)) AS stems),
@@ -11,9 +13,10 @@ WITH wanted AS (SELECT tsvector_to_array(to_tsvector('english', $3)) AS stems),
        SELECT id, title, solution, notes,
               tsvector_to_array(to_tsvector('english', concat_ws(' ', title, notes, solution))) AS stems FROM pages)
 SELECT id, title, left(concat_ws(E'\\nResult: ', notes, solution), 900) AS text, shared
-  FROM scored, wanted, LATERAL (SELECT count(*)::int AS shared FROM unnest(scored.stems) s WHERE s = ANY (wanted.stems)) c
- WHERE shared >= 3
- ORDER BY shared / sqrt(cardinality(scored.stems)) DESC LIMIT 2`;
+  FROM scored, wanted, LATERAL (SELECT count(*)::int AS shared FROM unnest(scored.stems) s WHERE s = ANY (wanted.stems)) c,
+       LATERAL (SELECT shared / sqrt(cardinality(scored.stems) * cardinality(wanted.stems)) AS alike) d
+ WHERE shared >= 3 AND alike >= 0.25
+ ORDER BY alike DESC LIMIT 2`;
 
 const NOBODY = '00000000-0000-0000-0000-000000000000';
 

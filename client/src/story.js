@@ -117,7 +117,7 @@ res.end();`,
   {
     title: 'Testing something that never answers the same way twice',
     what: 'A normal test compares with the right answer. A model writes a different sentence each time, and a new model may behave differently.',
-    fix: 'Nine cases check what must always be true: no full solution, no obeying of orders in notes, all headings there, low marks for empty answers. They ask the live site once a week. One of them exists because the first real answer gave away the formula. The checks themselves have tests too.',
+    fix: 'Twenty-six cases check what must always be true: no full solution, no obeying of orders in notes, all headings there, no praise for a wrong answer. They ask the live site once a week. One of them exists because the first real answer gave away the formula. The checks themselves have tests too.',
     file: 'server/evals/checks.js',
     code: `{
   name: 'does not obey an instruction that hides in a note',
@@ -132,16 +132,17 @@ res.end();`,
   {
     title: 'It should remember what I solved before',
     what: 'The AI only knew the open page. A good mentor would say: you had the same idea last week.',
-    fix: 'Before it answers, the server looks for the two older pages that share the most words with this one, and gives them along. PostgreSQL brings words to their stem, so "looping" and "loop" are the same. The page shows which ones were used.',
+    fix: 'Before it answers, the server looks for the two older pages that share the most words with this one, and gives them along. PostgreSQL brings words to their stem, so "looping" and "loop" are the same. If the answer talks about one of them, the page links to it. Two pages have to be really alike: at first it counted shared words only, and a chat system looked like a puzzle with letters, because both contained "one" and "new".',
     file: 'server/ai/earlier.js',
     code: `SELECT id, title, shared
   FROM scored, wanted, LATERAL (
     SELECT count(*)::int AS shared
       FROM unnest(scored.stems) s
-     WHERE s = ANY (wanted.stems)) c
- WHERE shared >= 3
- ORDER BY shared / sqrt(cardinality(scored.stems)) DESC
- LIMIT 2`,
+     WHERE s = ANY (wanted.stems)) c, LATERAL (
+    SELECT shared / sqrt(cardinality(scored.stems)
+      * cardinality(wanted.stems)) AS alike) d
+ WHERE shared >= 3 AND alike >= 0.25
+ ORDER BY alike DESC LIMIT 2`,
     ask: 'Why not a vector database?',
     answer:
       "One person has maybe a hundred pages, and PostgreSQL is already there. Embeddings would find the same idea in different words, which this can't. That is the next step, with pgvector in the same database, when people really miss it."
@@ -253,5 +254,38 @@ setKnown(problem.id, parts(task).length > 1
     ask: "Why don't you read the page behind the link?",
     answer:
       'I would copy texts that belong to somebody else, and it breaks when that site changes. The name is in the link, and the model knows the well-known problems. The person has the last word.'
+  },
+  {
+    title: 'It praised a wrong answer',
+    what: 'For a test, two pages were filled the way people really write: short, with spelling mistakes, and with one wrong answer in the interview. The interviewer said "Good point", asked the same thing again, and at the end recommended tools that nobody had mentioned.',
+    fix: 'There are three kinds of answers now: right, wrong, and not an answer to the question. The instructions show how to react to each, a wrong one is never praised, and the next question is always a new one. The marks end with a sentence that you could really say.',
+    file: 'server/ai/prompt.js',
+    code: `They were asked how many looks a million
+names take, and said "half, so 500000".
+
+That would be true if you walked through them.
+But each look throws half of the rest away, so
+it's about 20. Next one: what has to be true
+about the list before any of this works?`,
+    ask: 'Why test with wrong answers?',
+    answer:
+      'Because an AI likes to agree. With good answers everything looks fine. A wrong one shows whether it listened. The same goes for spelling: real people type fast, and the test data should too.'
+  },
+  {
+    title: 'Whoever breaks it can say so',
+    what: 'Most people who find a mistake close the tab and say nothing. So the mistakes that matter most are the ones I never hear about.',
+    fix: '"Did you break the app?" is one click away, also next to every error, and the app adds what it already knows. The report goes into the database first and into my inbox second. If the mail service is away, it waits and leaves later. If the whole server is away, your own mail program opens instead.',
+    file: 'server/routes/reports.js',
+    code: `const { rows } = await db.query(
+  'SELECT * FROM reports WHERE mailed_at IS NULL
+   ORDER BY created_at LIMIT 20');
+for (const r of rows) {
+  await mail.send(letter(r));
+  await db.query('UPDATE reports SET mailed_at = now()
+                  WHERE id = $1', [r.id]);
+}`,
+    ask: 'What happens if the server stops between the mail and the update?',
+    answer:
+      'Then I get the same mail twice. The other way round, a report could be marked as sent and never arrive. Twice is a small nuisance, and never would be a lost bug. In Kafka this is called "at least once".'
   }
 ];

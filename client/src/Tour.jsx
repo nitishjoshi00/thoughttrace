@@ -6,7 +6,7 @@ import Trace from './Trace';
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const orders = EXAMPLES.find((e) => e.id === 'slow-orders');
 const moon = EXAMPLES.find((e) => e.id === 'moon');
-const brackets = EXAMPLES.find((e) => e.id === 'brackets');
+const chat = EXAMPLES.find((e) => e.id === 'whatsapp');
 
 // Each scene gets the number of its step, and draws what is there at that step. So a pause is only a number that stops counting.
 const CODE = [
@@ -60,7 +60,7 @@ function Asked({ step }) {
 function Sorted({ step }) {
   return (
     <>
-      <Trace thoughts={brackets.thoughts} clear={step > 0} />
+      <Trace thoughts={chat.thoughts.slice(0, 5)} clear={step > 0} />
       <p className="labels">
         {[
           ['flow', 'How your thinking flowed'],
@@ -79,8 +79,8 @@ function Sorted({ step }) {
 function Marked({ step }) {
   return (
     <>
-      {step > 0 && <p className="says ai">Why did you not just count the brackets?</p>}
-      {step > 1 && <p className="says you">Because )( has one of each and is still wrong. The order matters, so I needed a pile.</p>}
+      {step > 0 && <p className="says ai">Why does the line to the phone stay open?</p>}
+      {step > 1 && <p className="says you">Otherwise every phone has to ask once a second. With 100 million phones that kills the server.</p>}
       {step > 2 && (
         <p className="mark-circle">
           8<small>/10</small>

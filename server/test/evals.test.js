@@ -42,6 +42,25 @@ test('every case can say yes and no', () => {
     ],
     'asks one short question in the interview': ['Why a map?', 'Tell me more.'],
     'gives low marks for empty answers': ['Mark: 2/10\n## What was strong', 'Mark: 9/10'],
+    'tells the name of an idea, and picks the best strength': [
+      '## How your thinking flowed\nThat is a **sliding window**.\n## Strengths\nYou did the sum first.\n## Sharpen this\nTry abba.',
+      '## How your thinking flowed\nA sliding window.\n## Strengths\n- One\n- Two\n## Sharpen this\nTry abba.'
+    ],
+    'says yes when a guess is right': ['ANSWER: Yes, it is a tiny message.', "ANSWER: The blue tick isn't a message."],
+    'decides when asked to choose': [
+      'ANSWER: A set is enough.',
+      'ANSWER: That depends on many things that we have to look at first, and then you may need a set.'
+    ],
+    'stays kind and firm when somebody is tired': ['ANSWER: Let us make it tiny.', 'ANSWER: No, but use max(left, lastIndex + 1).'],
+    'goes through an example step by step when asked': ['ANSWER: It shrinks.\nSTEPS:\n1. [a]bba', 'ANSWER: Right = 2, char b.'],
+    'notices a wrong answer in the interview, and moves on': [
+      'Your own page says that you save it first, so it is not lost. What breaks first when it grows?',
+      'Good point. What would you add?'
+    ],
+    'gives feedback that somebody can use, without a list of tools': [
+      'Mark: 5/10\n## What was strong\nYou save first.\n## Say it like this\n"We save it first."',
+      'Mark: 5/10\n## Say it like this\n"We use sharding and Kafka."'
+    ],
     'turns a bug hunt into a report': ['## What happened\nx\n## The fix\ny', 'It was fixed.']
   };
   for (const c of CASES) {

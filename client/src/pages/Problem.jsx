@@ -186,12 +186,13 @@ function Page({ book, problem }) {
   const sentence = asks(live?.text || problem.brief);
   const known = book.known[problem.id];
 
-  // A pasted description gets a name and an explanation at once, without a click.
+  // A pasted description gets a name and an explanation at once, without a click. "Design WhatsApp" gets the explanation too:
+  // everybody knows the app, but not what they are supposed to build. (For a coding problem, see Recognise.)
   useEffect(() => {
-    if (mine && isCut(problem.title) && !problem.brief) brief(problem);
-    // only when the page opens
+    if (mine && !problem.brief && (isCut(problem.title) || (type.id === 'design' && problem.title !== NEW && !all))) brief(problem);
+    // only for a new name or another kind of page, and not for each thought
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [problem.title, type.id]);
 
   useEffect(() => {
     if (!playing) return;

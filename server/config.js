@@ -45,6 +45,8 @@ const providers = [
 ].filter((p) => p.key);
 
 module.exports = {
+  // Where the reports go. The key is missing on my laptop, then they only go into the database.
+  mail: { key: process.env.RESEND_API_KEY, to: process.env.REPORT_TO || 'nitish.joshi.dev@gmail.com' },
   port: process.env.PORT || 3001,
   databaseUrl: process.env.DATABASE_URL,
   // Comma separated. Empty means that every website may call the API.

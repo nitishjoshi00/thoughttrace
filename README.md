@@ -17,6 +17,7 @@ The free server sleeps, so the first answer can take a minute. Writing works at 
 - Every thought is an idea, a question, a dead end or a "got it". The line between them shows where you got lost.
 - Write only the name of a coding problem, or paste a link to it. It asks "Is this the one you mean?" before you start.
 - Click the title of a page and a card opens: what the problem is in easy words, what makes it tricky, a small example, how it was described, and where to read more.
+- Six **examples**, one of each kind, with every answer and a finished interview written in advance. They work even when the AI, the database and the server are all away.
 - **Ask** while you work. An answer has parts: what a friend would say first, a small example, and one question back. It stays with the page. Ask it who the president is, and it says that it can only help here. The answer arrives word by word, and looks at your older pages if they fit.
 - **Interview**: four questions about your own page, by typing or talking, and then marks out of 10.
 - **In order**: how you got there, what was good, what is missing. Then turn it into an interview answer, a bug report, a design note or a decision record.
@@ -47,7 +48,7 @@ React (Vercel)  ->  Express (Render)  ->  PostgreSQL (Supabase)
 ```bash
 cd server
 npm test                # the whole API on a PostgreSQL inside Node, no database and no key needed
-npm run evals           # asks a running server nineteen questions and checks the answers
+npm run evals           # asks a running server twenty-six questions and checks the answers
 ```
 
 GitHub runs the tests after every push, visits the live site every day with one real question, and checks the quality of the answers once a week. Vercel visits the database every day as well, because GitHub stops scheduled jobs in a repository that has been quiet for 60 days.
@@ -74,6 +75,8 @@ The tables are created at the first request.
 | --- | --- | --- |
 | `DATABASE_URL` | server | the PostgreSQL database |
 | `GROQ_API_KEY` | server | the first AI provider, from console.groq.com |
+| `RESEND_API_KEY` | server | mails the reports from "Did you break the app?", from resend.com. Without it they wait in the table `reports` |
+| `REPORT_TO` | server | where the reports go. It has to be the address of the Resend account |
 | `OPENROUTER_API_KEY` | server | the second one, from openrouter.ai |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | server | a third one, if you like |
 | `NVIDIA_API_KEY` | server | a fourth one, if you like |

@@ -202,6 +202,7 @@ test('it gets the older pages that fit, only from the same person, and never the
   const twoSums = await page('Two Sum', ['loop over the numbers', 'keep the numbers I have seen in a map', 'look up the target minus this number']);
   await page('Rotate a picture', ['swap the rows', 'then mirror every column']);
   await page('Secret Sum', ['keep the numbers I have seen in a map with the target'], other);
+  await page('Chat', ['keep one line open for each phone, and look up who is where', 'numbers of messages in a table for the people of the shop']);
   const now = await page('Three Sum', ['looping over numbers with a target']);
   const body = {
     title: 'Three Sum',
@@ -219,7 +220,7 @@ test('it gets the older pages that fit, only from the same person, and never the
   await res.text();
   assert.equal(res.headers.get('x-looked-at'), twoSums, '"looping" and "loop" are the same word for PostgreSQL');
   assert.match(asked[0].content, /An earlier page of theirs, "Two Sum":/);
-  assert.doesNotMatch(asked[0].content, /Secret|Rotate/);
+  assert.doesNotMatch(asked[0].content, /Secret|Rotate|Chat/);
 });
 
 test('the practice interview: one question at a time, and marks after the fourth answer', async () => {
@@ -332,6 +333,53 @@ test('a shared page can be read by everybody, without the private parts, until i
   assert.doesNotMatch(JSON.stringify(seen.body), new RegExp(`secret|${me}|${id}`));
   await call('PATCH', `/problems/${id}`, { share_id: null });
   assert.equal((await call('GET', `/shared/${share}`, undefined, null)).status, 404);
+});
+
+test('a report is saved first and mailed second, and one that could not leave waits', async () => {
+  const mails = [];
+  let works = false;
+  const mail = {
+    on: true,
+    send: async (m) => {
+      if (!works) throw new Error('Resend answered 500');
+      mails.push(m);
+    }
+  };
+  const app = createApp({ db: createDb(pool), ai, mail }).listen(0);
+  const there = `http://localhost:${app.address().port}`;
+  const report = (body, to = there) =>
+    fetch(`${to}/reports`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: randomUUID(), ...body }) });
+  const waiting = async () => (await pg.query('SELECT count(*)::int AS n FROM reports WHERE mailed_at IS NULL')).rows[0].n;
+
+  assert.equal((await report({ words: 'I typed 1,000 questions', mail: 'ann@example.com', place: '/example/moon' })).status, 204);
+  assert.deepEqual([mails.length, await waiting()], [0, 1], 'the mail service is away, so it waits');
+  works = true;
+  assert.equal((await report({ words: 'And then\nthe page was white', about: 'x is null' })).status, 204);
+  assert.equal(await waiting(), 0);
+  assert.equal(mails.length, 2);
+  assert.equal(mails[0].replyTo, 'ann@example.com');
+  assert.match(mails[0].text, /1,000 questions[\s\S]*\/example\/moon/);
+  assert.match(mails[1].subject, /And then the page was white$/, 'a subject has only one line');
+  assert.match(mails[1].text, /x is null/);
+
+  assert.equal((await report({ words: 'x', mail: 'not an address' })).status, 400);
+  assert.equal((await report({ words: ' ' })).status, 400);
+  assert.equal((await report({ words: 'buy pills', website: 'http://spam' })).status, 204, 'a robot is not told that it was noticed');
+  assert.equal(mails.length, 2);
+  assert.equal((await report({ words: 'the sixth in one hour' })).status, 429);
+
+  // the server of the other tests has no key: the report is kept
+  assert.equal((await report({ words: 'no key yet' }, url)).status, 204);
+  assert.equal(await waiting(), 1);
+  assert.equal((await call('GET', '/health')).body.mail, 'no key');
+  // and while the database is away, the mail alone will do
+  const second = createApp({ db: createDb(pool), ai, mail }).listen(0);
+  away = true;
+  assert.equal((await report({ words: 'the database is gone' }, `http://localhost:${second.address().port}`)).status, 204);
+  away = false;
+  assert.equal(mails.at(-1).text.split('\n')[0], 'the database is gone');
+  app.close();
+  second.close();
 });
 
 test('somebody can take everything back at once', async () => {

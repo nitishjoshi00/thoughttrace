@@ -66,3 +66,15 @@ CREATE TABLE IF NOT EXISTS ai_answers (
 -- Deleting a problem takes its thoughts with it.
 ALTER TABLE thoughts DROP CONSTRAINT IF EXISTS thoughts_problem_id_fkey;
 ALTER TABLE thoughts ADD CONSTRAINT thoughts_problem_id_fkey FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE CASCADE;
+
+-- "Did you break the app?" What somebody wrote, until it is in my inbox and after.
+CREATE TABLE IF NOT EXISTS reports (
+  id UUID PRIMARY KEY,
+  words TEXT NOT NULL,
+  mail TEXT,
+  about TEXT,
+  place TEXT,
+  browser TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  mailed_at TIMESTAMPTZ
+);
