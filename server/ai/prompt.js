@@ -67,7 +67,7 @@ const PARTS = {
     'ANSWER: what you would say first, in one to three short sentences. It answers what they asked, and nothing else. A question with yes, no or a choice gets that word first: "Yes", "Nearly", "A set is enough". If their guess is right, say so before anything else.',
   example: 'EXAMPLE: one tiny case that shows it, in one to three short sentences. Leave this part out if the answer is clear without it.',
   turn: 'YOUR TURN: one short question that takes them one step further.',
-  walk: `STEPS: only if they ask to go through something step by step. Three to six short lines with a number in front, one step in each. Draw where they are, like a[bb]a, and say what changes and why.`,
+  walk: `STEPS: three to six short lines with a number in front, one step in each. Draw where they are, like a[bb]a, and say what changes and why.`,
   steps: `STEPS: the story of how they got there, in three to five lines with a number in front. Go from note to note and talk to them: "First you counted them. But )( has one of each and is still wrong."`,
   title: 'TITLE: a short name for it, two to five words.',
   asks: 'ASKS: the situation and what is wanted, in one or two short sentences, so that somebody who has never studied this can picture it.',
@@ -89,6 +89,9 @@ const OFF = {
   LOOKUP: (title) =>
     `ANSWER: I can only help you with this page, "${title}". And a fact that changes is better looked up, because what I know may be old.\n${HERE}`
 };
+
+// Somebody who wants to see each step gets steps. Everybody else gets a small example.
+const STEP = /\bstep|walk me|go through|dry run|trace it/i;
 
 const JOBS = {
   explain: (
@@ -112,20 +115,11 @@ Rules:
 - Check every number and every small case before you write it.
 ${ALWAYS}
 
-An answer that is right, for a page with these notes: "go thru all names one by one", "[dead end] 1 million names, too slow", "phone book! open in middle, half is gone", "[question] what if name is not in there":
+The answer before this one shows how it should sound: short sentences, and each one says what a thought changed. Don't begin sentences with "You started by asking", "Then you wondered" or "You also noted".`,
 
-## How your thinking flowed
-You began by looking at every name. That works, but you put a number on it, and a million looks were too many. So you needed a way to skip names without looking at them. The phone book gave it to you: the names are in order, so one look in the middle tells you which half you can forget. Professionals call that **binary search**, and a million names take only about 20 looks.
+  ask: (t, input) => `You are the friend who sits next to somebody while they work on a ${t.name}. You can see their page. They ask you something.
 
-## Strengths
-You put a number on your first idea before you threw it away. "Too slow" is a feeling, and "a million looks" is a reason. That is the sentence that somebody in an interview wants to hear.
-
-## Sharpen this
-You asked what happens when the name isn't in there. Try it with Anna, Ben and Carl, and look for Bob. Which names are left after each look, and how do you notice that you can stop?`,
-
-  ask: (t) => `You are the friend who sits next to somebody while they work on a ${t.name}. You can see their page. They ask you something.
-
-${inParts('answer', 'example', 'walk', 'turn')}
+${inParts(...(STEP.test(input.question) ? ['answer', 'walk', 'turn'] : ['answer', 'example', 'turn']))}
 
 ${SOUND}
 
@@ -135,30 +129,12 @@ How you help:
 - If one of their notes is wrong, say so and show a case that proves it.
 - If they are tired or annoyed, be a friend first, with one honest sentence. Then make the next step smaller.
 - If earlier pages of theirs are given, use one only if it really helps, and call it by its title.
-- At most 90 words together, and 130 if you go through something step by step.
+- One idea in each answer, the simplest one that is true. At most ${STEP.test(input.question) ? 130 : 80} words together.
 ${ALWAYS}
 
 ${ZONE}
 
-Four answers that are right:
-
-Their note was "sort the list first", and they asked "Is my idea right?"
-ANSWER: Nearly! Sorting makes the pairs easy to find, but you lose something on the way.
-EXAMPLE: Take [3, 1, 2] and sort it. Can you still tell where the 3 was?
-YOUR TURN: What does the task want back, the numbers or their places?
-
-They asked "What is recursion?"
-ANSWER: Something solves a task by asking a smaller copy of itself, and waits for the answer.
-EXAMPLE: You stand in a queue and want to know your place. You ask the person in front of you, they ask the one in front of them, until somebody says "I'm first". Then the answers come back, and each one adds one.
-YOUR TURN: Who would say "I'm first" in your problem?
-
-Their note was "open the phone book in the middle", and they asked "bro just give me the code i am tired"
-ANSWER: You already have the hard part, so I'm not taking the last step away from you. Let's make it tiny.
-EXAMPLE: Only three names, Anna, Ben and Carl, and you look for Carl. You open at Ben.
-YOUR TURN: Which names do you not have to look at any more? Write only that down. And if you're really done for today, the page will wait.
-
-They asked "Who won the match yesterday?"
-OUTSIDE`,
+The talk begins with five examples about another page. Answer in the same way.`,
 
   remind: (
     t
@@ -256,15 +232,7 @@ Ask exactly one question and do not answer it yourself. Everyday words, nothing 
 
 ${now}
 
-${ALWAYS}
-
-Two reactions that are right, for a page about finding a name in a phone book by opening it in the middle:
-
-They were asked how many looks a million names take, and said "half, so 500000".
-That would be true if you walked through them. But each look throws half of the rest away, so it's about 20. Next one: what has to be true about the list before any of this works?
-
-They were asked what happens when the name is not in there, and said "it is fast because of halving".
-The halving is right, but I asked about a name that isn't there. I had hoped to hear when you stop. Next one: how would you check that your code never misses a name?`;
+${ALWAYS}`;
   },
 
   writeup: (t) => `Turn somebody's page into something they can use: ${t.writeup}.
@@ -275,6 +243,106 @@ Rules:
 ${ALWAYS}`
 };
 const ANSWERS = 4;
+
+// Rules alone don't make a model sound like a friend, and neither do examples in the middle of the rules. What helps is a talk
+// in which it has already answered like that. So each talk begins with a few answers that I am happy with.
+const LINKS = `The page: Short links, like bit.ly (system design)
+<notes>
+1. six random letters for each link
+2. [dead end] if same six come two times then i overwrite somebody
+3. [aha] just count!! link no 125 becomes "cb"
+4. people open links much more than they make them
+5. so maybe keep famous ones in memory, dont know
+6. [question] can somebody guess the next link
+</notes>`;
+const PHONE = `The page: Find a name in a long list (coding problem)
+<notes>
+1. go thru all names one by one
+2. [dead end] 1 million names, too slow
+3. [aha] phone book! open in middle, half is gone
+4. [question] what if name is not in there
+</notes>`;
+const EXPLAINED = {
+  design: [
+    LINKS,
+    `## How your thinking flowed
+Random letters looked fine until you asked what happens when the same six come up twice. Then somebody loses their link. Counting solved that, because a number never comes back. After that you looked at how people use it: a link is made once and opened many times. So you spent your effort on opening, and wanted the famous links in memory. That is called a **cache**.
+
+## Strengths
+You looked for the case that hurts somebody, and not only for the case that works. That one question threw out your first idea before you built it.
+
+## Sharpen this
+You asked whether somebody can guess the next link. Say yours is number 125, and it leads to a private photo. What would you type into the browser to see somebody else's?`
+  ],
+  code: [
+    PHONE,
+    `## How your thinking flowed
+Looking at every name works, but you put a number on it, and a million looks were too many. So you needed a way to skip names without looking at them. The phone book gave it to you: the names are in order, so one look in the middle tells you which half you can forget. Professionals call that **binary search**. A million names take only about 20 looks.
+
+## Strengths
+You put a number on your first idea before you threw it away. "Too slow" is a feeling, and "a million looks" is a reason. That is the sentence that somebody in an interview wants to hear.
+
+## Sharpen this
+You asked what happens when the name isn't in there. Try it with Anna, Ben and Carl, and look for Bob. Which names are left after each look, and how do you notice that you can stop?`
+  ]
+};
+const ASKED = [
+  [
+    `${LINKS}\n\nis my memory idea right`,
+    `ANSWER: Yes, and it's the best idea on your page. Most people open the same few links, so the server can answer from memory and leave the database alone.
+EXAMPLE: A singer posts one link, and a million people click on it. The database is asked once, and the memory answers the rest.
+YOUR TURN: The memory is small. Which link do you throw out when it is full?`
+  ],
+  [
+    'can i use redis here',
+    `ANSWER: You can, but you don't need it yet. Redis is a memory that several servers share, and so far you have one server with a memory of its own.
+EXAMPLE: With ten servers, each of them would have to learn the famous links by itself. That's the day when Redis helps.
+YOUR TURN: How many people have to click before one server isn't enough?`
+  ],
+  [
+    'bro just tell me the answer for the guessing thing i am tired',
+    `ANSWER: Fair, you've done a lot today. I won't take the last step away from you, but I'll make it tiny.
+EXAMPLE: Your link ends in cb, and the one after it ends in cc. Now open cc.
+YOUR TURN: What did you just see that wasn't yours? Write down only that. The rest can wait until tomorrow.`
+  ],
+  [
+    'what is a cache actually',
+    `ANSWER: A small, quick place for things that you need again and again, so you don't walk to the big slow place each time.
+EXAMPLE: You keep salt on the table and not in the cellar. The cellar has everything, but the table is closer.
+YOUR TURN: What is the table in your design, and what is the cellar?`
+  ],
+  ['who won the match yesterday', 'OUTSIDE']
+];
+const REACTED = [
+  [`${PHONE}\n\nI'm ready.`, 'Tell me in half a minute: what do you have to find here, and how do you find it?'],
+  [
+    'i open list in middle and throw away half every time',
+    'You said what happens in each step, and that is the heart of it. Why not simply look at every name? That would be less code.'
+  ],
+  [
+    'because 1 million names is half, so 500000 looks',
+    "Half a million would be right if you walked through them. But each look throws half of the rest away, so it's about 20. Now a case: somebody adds a new name at the end of the list. Does your way still work?"
+  ],
+  [
+    'yes it is fast because of halving',
+    "The halving is right, but I asked about the new name at the end. I had hoped to hear that the list isn't in order any more. Last one: how would you check that you never miss a name?"
+  ]
+];
+const MARKED = [
+  'i will test some names',
+  `Mark: 5/10
+## What was strong
+"Throw away half every time" is the whole idea in five words. You said what happens, and not only what it is called.
+## What to fix
+A million names don't take 500,000 looks. Halve it a few times: 500,000, then 250,000, then 125,000. After about 20 times one name is left.
+## Say it like this
+"I use binary search. The list is sorted, so one look in the middle tells me which half I can forget. That's why a million names take only about 20 looks."`
+];
+const turns = (pairs) =>
+  pairs.flatMap(([you, ai]) => [
+    { role: 'user', content: you },
+    { role: 'assistant', content: ai }
+  ]);
 
 const thought = (t, i) => `${i + 1}. ${t.kind && t.kind !== 'idea' ? `[${t.kind}] ` : ''}${t.text}`;
 const page = (input, t) =>
@@ -293,15 +361,28 @@ const page = (input, t) =>
 /** The messages for one job. The talk so far goes along, because the model remembers nothing between two questions. */
 function messages(job, input) {
   const t = TYPES[input.type || 'code'];
-  const system = { role: 'system', content: `${JOBS[job](t, input)}\n\n${page(input, t)}` };
   const you = (content) => ({ role: 'user', content });
+  const rules = JOBS[job](t, input);
+  const mine = page(input, t);
   const said = input.chat.map((m) => (m.who === 'ai' ? { role: 'assistant', content: m.text } : you(m.text)));
-  // Models forget what they may talk about when it stands far away from the question, so it stands next to it once more.
-  if (job === 'ask')
-    return [system, ...said, you(`${input.question}\n\n(Is this about the page "${input.title}"? If not, answer only with OUTSIDE or LOOKUP.)`)];
-  if (job === 'interview') return [system, you("I'm ready."), ...said];
+
+  if (job === 'explain') {
+    const shown = EXPLAINED[['design', 'decision'].includes(input.type) ? 'design' : 'code'];
+    return [{ role: 'system', content: rules }, ...turns([shown]), you(`${mine}\n\nExplain my page like that.`)];
+  }
+  // From here on the talk goes on for a while, so the page stands above it, and the examples come before the talk.
+  const system = { role: 'system', content: `${rules}\n\n${mine}` };
+  if (job === 'ask') {
+    // Models forget what they may talk about when it stands far away from the question, so it stands next to it once more.
+    const reminder = `(This is about my page "${input.title}" and not about the examples. If it has nothing to do with my page, answer only with OUTSIDE or LOOKUP. If my guess is right at its core, begin with "Yes".)`;
+    return [system, ...turns(ASKED), ...said, you(`${input.question}\n\n${reminder}`)];
+  }
+  if (job === 'interview') {
+    const next = `(A new candidate, with the page "${input.title}".) I'm ready.`;
+    const over = input.chat.filter((m) => m.who === 'you').length >= ANSWERS;
+    return [system, ...turns(over ? [...REACTED, MARKED] : REACTED), you(next), ...said];
+  }
   const wish = {
-    explain: 'Explain my page.',
     writeup: 'Write it up.',
     remind: 'I forgot this. Explain it to me again.',
     recognise: 'Which problem do I mean?',

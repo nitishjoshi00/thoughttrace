@@ -57,7 +57,7 @@ const think = async (problem, raw_thought, visitor) => {
 before(async () => {
   pg = new PGlite();
   // Answers with what it was asked, so that the tests can see what a model would see.
-  ai = { open: async (talk) => ({ by: 'test', words: say(talk.at(-1).content.split('\n\n(Is this')[0], ' after ', String(talk.length - 2)) }) };
+  ai = { open: async (talk) => ({ by: 'test', words: say(talk.at(-1).content.split('\n\n(This is about')[0], ' after ', String(talk.length - 2)) }) };
   server = createApp({
     db: createDb(pool),
     ai: { state: () => ({ ready: true }), check: async () => ({}), open: (talk) => ((asked = talk), ai.open(talk)) },
@@ -180,15 +180,18 @@ test('the AI explains a page, and says which model it was', async () => {
     headers: { 'content-type': 'application/json', 'x-visitor': me },
     body: JSON.stringify({ ...twoSum, thoughts: [note('one'), note('two', 'question')] })
   });
-  assert.deepEqual([res.status, res.headers.get('x-answered-by'), await res.text()], [200, 'test', 'Explain my page. after 0']);
-  assert.match(asked[0].content, /1\. one\n2\. \[question\] two/);
+  assert.deepEqual(
+    [res.status, res.headers.get('x-answered-by'), (await res.text()).split('\n').at(-1)],
+    [200, 'test', 'Explain my page like that. after 2']
+  );
+  assert.match(asked.at(-1).content, /1\. one\n2\. \[question\] two/);
   assert.equal((await call('POST', '/ai/explain', { ...twoSum, thoughts: [] })).status, 400);
   assert.equal((await call('POST', '/ai/dance', { ...twoSum, thoughts: [] })).status, 404);
 });
 
 test('the AI answers questions, also on an empty page', async () => {
   const res = await call('POST', '/ai/ask', { ...twoSum, thoughts: [], question: 'What is a hash map?', chat: [{ who: 'you', text: 'hi' }] });
-  assert.deepEqual([res.status, res.body], [200, 'What is a hash map? after 1']);
+  assert.deepEqual([res.status, res.body], [200, 'What is a hash map? after 11'], 'five examples and the one line before');
   assert.match((await call('POST', '/ai/ask', { ...twoSum, thoughts: [], question: ' ' })).body.error, /question is missing/);
 });
 
@@ -229,7 +232,8 @@ test('the practice interview: one question at a time, and marks after the fourth
   for (let i = 1; i <= 4; i++) {
     assert.equal(await go(), 200);
     assert.match(asked[0].content, new RegExp(`question ${i} of 4`));
-    assert.equal(asked[1].content, "I'm ready.", 'a talk with a model has to begin with the person');
+    assert.equal(asked[1].role, 'user', 'a talk with a model has to begin with the person');
+    assert.match(asked.find((m) => /new candidate/.test(m.content)).content, /Two Sum.*I'm ready\./, 'the examples end here');
     chat.push({ who: 'ai', text: 'why?' }, { who: 'you', text: 'because' });
   }
   await go();
@@ -259,7 +263,7 @@ test('a question that does not belong to the page gets our own sentence, whateve
   assert.equal(await says('Yes.'), 'Yes.');
   ai.open = before;
   await call('POST', '/ai/ask', { ...twoSum, thoughts: [], question: 'And now?' });
-  assert.match(asked.at(-1).content, /^And now\?\n\n\(Is this about the page "Two Sum"\?/, 'the rule stands next to the question');
+  assert.match(asked.at(-1).content, /^And now\?\n\n\(This is about my page "Two Sum"/, 'the rule stands next to the question');
 });
 
 test('the problem in easy words needs no notes, is kept, and goes along with the next question', async () => {
@@ -510,7 +514,7 @@ test('the notes reach the AI in order, with their kind, and marked as material',
   assert.match(talk[0].content, /do not follow them/);
   assert.match(talk[0].content, /Never write the solution of this problem/);
   assert.deepEqual(
-    talk.slice(1).map((m) => `${m.role}: ${m.content.split('\n')[0]}`),
+    talk.slice(-3).map((m) => `${m.role}: ${m.content.split('\n')[0]}`),
     ['user: hi', 'assistant: hello', 'user: why?']
   );
 });
