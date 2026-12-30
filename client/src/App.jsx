@@ -26,8 +26,11 @@ function Shell() {
   const [menu, setMenu] = useState(false); // only on small screens
   const [search, setSearch] = useState(false);
 
+  const title = titleOf(pathname, book);
   useEffect(() => {
-    document.title = titleOf(pathname, snapshot());
+    document.title = title;
+  }, [title]);
+  useEffect(() => {
     scrollTo(0, 0); // in braces, because newer browsers return something here, and React would take it for the clean-up
   }, [pathname]);
   useEffect(() => {

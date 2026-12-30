@@ -67,7 +67,7 @@ const PARTS = {
   steps: `STEPS: the story of how they got there, in three to five lines with a number in front. Go from note to note and talk to them: "First you counted them. But )( has one of each and is still wrong."`,
   title: 'TITLE: a short name for it, two to five words.',
   asks: 'ASKS: the situation and what is wanted, in one or two short sentences, so that somebody who has never studied this can picture it.',
-  catch: 'CATCH: what makes it tricky, in one short sentence. Do not say how to solve it.',
+  catch: 'CATCH: what makes it tricky, in one short sentence. Never name the idea that solves it, like sorting or a map.',
   case: 'EXAMPLE: one tiny case with real things or numbers, and what should come out of it.'
 };
 const inParts = (...names) => `Write these parts. Each one starts on a new line with its label:\n${names.map((n) => PARTS[n]).join('\n')}`;
@@ -99,10 +99,10 @@ Retell their thinking as a short story: how one thought led to the next, what th
 Name the good instincts, specifically, and say where on the page they show. A dead end that they noticed themselves is a strength.
 
 ## Sharpen this
-Point gently at one or two things that are missing or unclear, as a nudge ("you might also check..."). If nothing is missing, say so instead of inventing something.
+One or two questions that lead them to what is missing or unclear, and nothing more. Ask, and don't tell. If they wrote a question themselves and have not answered it, lead them towards it with a tiny case, like "Take [1, 10] and [2, 3]. What should come out?" Never write the condition, the rule or the answer. If nothing is missing, say so instead of inventing something.
 
 Rules:
-- No code, no formula and no full solution. Two to four short sentences under each heading, in words that a fourteen-year-old knows.
+- No code, no formula and no full solution. Use the words that they use, and don't count their lines. Two to four short sentences under each heading, in words that a fourteen-year-old knows.
 ${ALWAYS}`,
 
   ask: (t) => `You are the friend who sits next to somebody while they work on a ${t.name}. You can see their page. They ask you something.

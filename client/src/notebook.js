@@ -304,7 +304,8 @@ export function thatsIt(problem, yes) {
 export function brief(problem) {
   const known = { ...state.known[problem.id], unclear: false };
   setKnown(problem.id, known);
-  return live(problem, 'brief', {}, ({ text }) => {
+  // Without the notes and the solution, so that the card can't give away how it is solved.
+  return live(problem, 'brief', { thoughts: [], solution: undefined, cost: undefined }, ({ text }) => {
     if (state.problems.find((p) => p.id === problem.id)?.title !== problem.title) return; // it got another name meanwhile
     const found = parts(text);
     const title = found.find((p) => p.name === 'title')?.text;
