@@ -1,13 +1,59 @@
-import axios from 'axios';
+// The only file that knows the server.
+const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
-const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3001'
-});
+export class ApiError extends Error {
+  constructor(message, status, code) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+  // Nobody answered, too many requests, or the database is away: the same request may work later.
+  get later() {
+    return !this.status || this.status === 429 || this.status >= 500;
+  }
+}
 
-export const getProblems = () => API.get('/problems');
-export const createProblem = (data) => API.post('/problems', data);
-export const getThoughts = (id) => API.get(`/problems/${id}/thoughts`);
-export const addThought = (id, data) => API.post(`/problems/${id}/thoughts`, data);
-export const reconstruct = (id) => API.post(`/ai/reconstruct/${id}`);
-export const getStats = () => API.get('/stats');
-export const deleteThought = (problemId, thoughtId) => API.delete(`/problems/${problemId}/thoughts/${thoughtId}`);
+async function call(visitor, method, path, body, signal) {
+  let res;
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      headers: { ...(visitor && { 'x-visitor': visitor }), ...(body && { 'content-type': 'application/json' }) },
+      body: body && JSON.stringify(body),
+      signal
+    });
+  } catch {
+    throw new ApiError("The server doesn't answer");
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new ApiError(data?.error || `The server answered ${res.status}`, res.status, data?.code);
+  }
+  return res;
+}
+
+// A free server sleeps after a while and needs up to a minute to wake up, so the first request may take long.
+export async function request(visitor, method, path, body) {
+  const res = await call(visitor, method, path, body, AbortSignal.timeout(75000));
+  return res.status === 204 ? null : res.json();
+}
+
+/** Reads an answer of the AI while it is being written. `onText` gets everything so far. `stop` ends it early and keeps what is there. */
+export async function stream(visitor, path, body, onText, stop) {
+  const res = await call(visitor, 'POST', path, body, AbortSignal.any([stop, AbortSignal.timeout(120000)]));
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let text = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += value;
+      onText(text);
+    }
+  } catch {
+    if (!stop.aborted) throw new ApiError('The answer broke off halfway. Ask again.');
+  }
+  return text.trim();
+}
+
+export const health = () => request(null, 'GET', '/health');

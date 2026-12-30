@@ -2,9 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>ThoughtTrace, a notebook for how you think</title>
+    <meta
+      name="description"
+      content="Write down what goes through your head while you solve a coding problem. Ask the AI when you are stuck, and let it put your messy thoughts in order."
+    />
+    <meta property="og:title" content="ThoughtTrace, a notebook for how you think" />
+    <meta
+      property="og:description"
+      content="Your messy thinking, made readable. Built with React, Express, PostgreSQL and any AI that speaks the OpenAI format."
+    />
+    <meta property="og:url" content="https://thoughttrace.vercel.app" />
+    <meta name="theme-color" content="#f3f6fc" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>client</title>
+    <script>
+      try {
+        if (localStorage.getItem('tt-light') === 'night') document.documentElement.classList.add('night');
+      } catch {
+        /* private window */
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

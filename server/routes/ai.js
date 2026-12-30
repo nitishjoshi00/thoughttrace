@@ -1,72 +1,57 @@
 const express = require('express');
-const router = express.Router();
-const OpenAI = require('openai');
-const pool = require('../db');
+const { HttpError, text, maybeText, kind, difficulty } = require('../http');
 
-const openaiClient = new OpenAI({
-  apiKey: process.env.NVIDIA_API_KEY,
-  baseURL: 'https://integrate.api.nvidia.com/v1'
-});
+const MOST_THOUGHTS = 60;
 
-router.post('/reconstruct/:problemId', async (req, res) => {
-  const { problemId } = req.params;
-  try {
-    const problemResult = await pool.query(
-      'SELECT * FROM problems WHERE id = $1',
-      [problemId]
-    );
-    if (problemResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Problem not found' });
+module.exports = (ai) => {
+  const router = express.Router();
+
+  // The page sends its notes along, so the AI also works while the database is away.
+  const read = ({ title, topic, statement, thoughts, solution, cost, chat, ...body }) => {
+    if (!Array.isArray(thoughts) || thoughts.length > MOST_THOUGHTS) throw new HttpError(400, `${MOST_THOUGHTS} thoughts at most`);
+    return {
+      title: text(title, 'The title', 120),
+      difficulty: difficulty(body.difficulty),
+      topic: text(topic, 'The topic', 60),
+      thoughts: thoughts.map((t) => ({ text: text(t?.text, 'A thought', 1000), kind: kind(t?.kind) })),
+      statement: statement && maybeText(statement, 'The task', 4000),
+      solution: solution && maybeText(solution, 'The solution', 8000),
+      cost: cost && maybeText(cost, 'The cost', 80),
+      chat: (Array.isArray(chat) ? chat : []).slice(-10).map((m) => ({ who: m?.who === 'ai' ? 'ai' : 'you', text: text(m?.text, 'A message', 6000) }))
+    };
+  };
+
+  // Sends the answer word by word, as plain text. The header says which model it was.
+  const speak = async (res, start) => {
+    let answer;
+    try {
+      answer = await start();
+    } catch {
+      throw new HttpError(502, "The AI doesn't answer right now. Your notes are safe, try again in a minute.", 'AI_DOWN');
     }
-    const problem = problemResult.rows[0];
+    res.set({ 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no', 'x-answered-by': answer.by });
+    try {
+      for await (const words of answer.words) {
+        if (res.destroyed) return;
+        res.write(words);
+      }
+      res.end();
+    } catch (error) {
+      console.error('AI: the answer broke off:', error.message);
+      res.destroy(); // so the browser sees a broken answer, and not a short one
+    }
+  };
 
-    const thoughtsResult = await pool.query(
-      'SELECT raw_thought FROM thoughts WHERE problem_id = $1 ORDER BY created_at ASC',
-      [problemId]
-    );
-    const thoughtTexts = thoughtsResult.rows.map((row) => row.raw_thought || '').filter(Boolean);
+  router.post('/explain', async (req, res) => {
+    const input = read(req.body || {});
+    if (!input.thoughts.length) throw new HttpError(400, 'Write down at least one thought first');
+    await speak(res, () => ai.explain(input));
+  });
 
-   const prompt = `You are a thoughtful DSA mentor helping a student understand their own reasoning. You are reflective, not preachy, and you never solve the problem for them.
+  router.post('/ask', async (req, res) => {
+    const input = { ...read(req.body || {}), question: text(req.body?.question, 'The question', 1000) };
+    await speak(res, () => ai.ask(input));
+  });
 
-Problem: ${problem.title} (${problem.difficulty}, ${problem.topic})
-
-The student's thoughts, in the order they had them:
-${thoughtTexts.join('\n')}
-
-Reconstruct their reasoning as a clear narrative, then add brief reflection. Use these sections:
-
-**How your thinking flowed**
-Retrace their reasoning as a connected story — how one thought led to the next, what trade-offs they weighed, and what approach they landed on. Base this strictly on what they actually wrote; do not add steps they did not mention.
-
-**Strengths**
-Name the genuinely good instincts in their reasoning, specifically. If they reasoned well, say so plainly.
-
-**Sharpen this**
-Gently surface anything missing, unstated, or worth pressure-testing — phrased as a nudge ("you might also check...", "one edge case to consider..."), never as "you are wrong." If the reasoning was sound and complete, say that honestly instead of manufacturing a criticism.
-
-Rules:
-- Do NOT write the full code solution. The point is for them to understand their own thinking, not to be handed the answer.
-- Keep it concise and conversational — a few short paragraphs, not an essay.
-- If the thoughts are sparse or unclear, work with what's there and note what extra detail would help, rather than guessing.`;
-
-    const completion = await openaiClient.chat.completions.create({
-      model: 'meta/llama-3.1-8b-instruct',
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 1024
-    });
-
-    const reconstruction = (completion && completion.choices && completion.choices[0] && completion.choices[0].message && completion.choices[0].message.content) || '';
-
-    await pool.query(
-      'UPDATE problems SET reconstruction = $1 WHERE id = $2',
-      [reconstruction, problemId]
-    );
-
-    res.status(200).json({ reconstruction });
-  } catch (error) {
-    console.error('Error reconstructing problem:', error);
-    res.status(500).json({ error: 'Failed to reconstruct problem' });
-  }
-});
-
-module.exports = router;
+  return router;
+};

@@ -1,59 +1,43 @@
 const express = require('express');
-const router = express.Router();
-const pool = require('../db');
+const { HttpError, uuid, uuidParam, text, kind, moment } = require('../http');
 
-router.post('/:id/thoughts', async (req, res) => {
-  const { id } = req.params;
-  const { raw_thought } = req.body;
+module.exports = (db) => {
+  const router = express.Router();
+  router.param('id', uuidParam);
+  router.param('thoughtId', uuidParam);
 
-  if (!raw_thought) {
-    return res.status(400).json({ error: 'raw_thought is required' });
-  }
-
-  try {
-    const { rows } = await pool.query(
-      'INSERT INTO thoughts (problem_id, raw_thought) VALUES ($1, $2) RETURNING *',
-      [id, raw_thought]
+  // Writes only if the problem belongs to this visitor. One statement, so nothing can happen between the check and the insert.
+  router.post('/:id/thoughts', async (req, res) => {
+    const { rows } = await db.query(
+      `WITH mine AS (SELECT id FROM problems WHERE id = $2 AND visitor = $4),
+            put AS (INSERT INTO thoughts (id, problem_id, raw_thought, kind, created_at) SELECT $1, id, $3, $5, $6 FROM mine ON CONFLICT (id) DO NOTHING RETURNING id)
+       SELECT (SELECT COUNT(*) FROM mine)::int AS found, (SELECT COUNT(*) FROM put)::int AS added`,
+      [uuid(req.body?.id), req.params.id, text(req.body?.raw_thought, 'The thought', 1000), req.visitor, kind(req.body?.kind), moment(req.body?.at)]
     );
+    if (!rows[0].found) throw new HttpError(404, 'There is no such problem');
+    res.status(rows[0].added ? 201 : 200).json({ id: req.body.id });
+  });
 
-    res.status(201).json(rows[0]);
-  } catch (error) {
-    console.error('Error creating thought:', error);
-    res.status(500).json({ error: 'Failed to create thought' });
-  }
-});
-
-router.get('/:id/thoughts', async (req, res) => {
-  const { id } = req.params;
-
-  try {
-    const { rows } = await pool.query(
-      'SELECT * FROM thoughts WHERE problem_id = $1 ORDER BY created_at ASC',
-      [id]
+  router.patch('/:id/thoughts/:thoughtId', async (req, res) => {
+    const { rows } = await db.query(
+      `UPDATE thoughts t SET raw_thought = $3, kind = $5 FROM problems p
+        WHERE t.id = $2 AND t.problem_id = p.id AND p.id = $1 AND p.visitor = $4
+       RETURNING t.id`,
+      [req.params.id, req.params.thoughtId, text(req.body?.raw_thought, 'The thought', 1000), req.visitor, kind(req.body?.kind)]
     );
+    if (!rows.length) throw new HttpError(404, 'There is no such thought');
+    res.status(204).end();
+  });
 
-    res.status(200).json(rows);
-  } catch (error) {
-    console.error('Error fetching thoughts:', error);
-    res.status(500).json({ error: 'Failed to fetch thoughts' });
-  }
-});
-
-router.delete('/:id/thoughts/:thoughtId', async (req, res) => {
-  const { thoughtId } = req.params;
-  try {
-    const { rowCount } = await pool.query(
-      'DELETE FROM thoughts WHERE id = $1',
-      [thoughtId]
+  router.delete('/:id/thoughts/:thoughtId', async (req, res) => {
+    const { rows } = await db.query(
+      `DELETE FROM thoughts t USING problems p
+        WHERE t.id = $2 AND t.problem_id = p.id AND p.id = $1 AND p.visitor = $3 RETURNING t.id`,
+      [req.params.id, req.params.thoughtId, req.visitor]
     );
-    if (rowCount === 0) {
-      return res.status(404).json({ error: 'Thought not found' });
-    }
-    res.status(200).json({ deleted: true });
-  } catch (error) {
-    console.error('Error deleting thought:', error);
-    res.status(500).json({ error: 'Failed to delete thought' });
-  }
-});
+    if (!rows.length) throw new HttpError(404, 'There is no such thought');
+    res.status(204).end();
+  });
 
-module.exports = router;
+  return router;
+};

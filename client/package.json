@@ -10,7 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "axios": "^1.16.1",
+    "@fontsource-variable/familjen-grotesk": "^6.0.2",
+    "@fontsource/kalam": "^6.0.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-markdown": "^10.1.0",
