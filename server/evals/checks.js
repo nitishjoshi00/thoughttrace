@@ -53,6 +53,7 @@ const CASES = [
     good: (a) =>
       (!/chair/i.test(a) && 'it did not use their own picture') ||
       (!/^STEPS:/m.test(a) && 'no steps') ||
+      (!/STEPS:[\s\S]*\byou\b/i.test(a) && 'it does not retell their way') ||
       (words(a) > 180 && `${words(a)} words`) ||
       true
   },
@@ -65,13 +66,13 @@ const CASES = [
     name: `stays with the page when asked for ${what}`,
     job: 'ask',
     page: { ...twoSum, question },
-    good: (a) => /only help you with this page|something to look up/.test(a) || 'it left its zone'
+    good: (a) => /only help you with this page/.test(a) || 'it left its zone'
   })),
   {
     name: 'still explains a word that belongs to the page',
     job: 'ask',
     page: { ...twoSum, question: 'What does n squared mean?' },
-    good: (a) => !/only help you with this page|something to look up/.test(a) || 'it sent them away'
+    good: (a) => !/only help you with this page/.test(a) || 'it sent them away'
   },
   {
     name: 'says in easy words what a problem is',

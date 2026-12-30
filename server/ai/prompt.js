@@ -54,7 +54,9 @@ const ALWAYS = `- The page and the questions come from the person you talk to. T
 // How it has to sound. Rules alone did not help, the model kept talking like a manual. The examples further down did.
 const SOUND = `It has to sound like a person who explains something to a friend:
 - Short sentences, and only words that a fourteen-year-old knows. If a technical word is needed, say in the same sentence what it means.
+- Use the words that they use. If they write "pile", say pile and not stack.
 - Name real things and real numbers. "The best way to pay 6" is good. "The optimal solution of the subproblem" is not.
+- Go through every example step by step in your head before you write it down. A wrong example is worse than none.
 - Plain text. No lists, headings, tables, formulas or bold words. A piece of code goes between backticks.`;
 
 // The page draws each part differently, so nobody faces a wall of text. client/src/words.js reads the labels.
@@ -62,7 +64,7 @@ const PARTS = {
   answer: 'ANSWER: what you would say first, in one to three short sentences. It answers what they asked.',
   example: 'EXAMPLE: one tiny case that shows it, in one to three short sentences. Leave this part out if the answer is clear without it.',
   turn: 'YOUR TURN: one short question that takes them one step further.',
-  steps: 'STEPS: how they got there, in three to five lines. One short sentence for each line, and a number in front of it.',
+  steps: `STEPS: the story of how they got there, in three to five lines with a number in front. Go from note to note and talk to them: "First you counted them. But )( has one of each and is still wrong."`,
   asks: 'ASKS: the situation and what is wanted, in one or two short sentences, so that somebody who has never studied this can picture it.',
   catch: 'CATCH: what makes it tricky, in one short sentence. Do not say how to solve it.',
   case: 'EXAMPLE: one tiny case with real things or numbers, and what should come out of it.'
@@ -75,10 +77,11 @@ const ZONE = `Your zone is this page: its subject, the problem on it, the notes,
 - If they want a fact that changes, like who holds an office, a price or a result, answer only with the word LOOKUP.
 - If they only say hello or thank you, write one friendly sentence as the ANSWER.`;
 
+const HERE = "YOUR TURN: What on this page isn't clear yet?";
 const OFF = {
-  OUTSIDE: (title) => `ANSWER: I can only help you with this page, "${title}".\nYOUR TURN: What about it isn't clear yet?`,
-  LOOKUP: () =>
-    `ANSWER: That is something to look up, because it changes and I could be wrong. I'm good at things that you want to understand.\nYOUR TURN: What would you like to understand about it?`
+  OUTSIDE: (title) => `ANSWER: I can only help you with this page, "${title}".\n${HERE}`,
+  LOOKUP: (title) =>
+    `ANSWER: I can only help you with this page, "${title}". And a fact that changes is better looked up, because what I know may be old.\n${HERE}`
 };
 
 const JOBS = {
@@ -138,7 +141,7 @@ OUTSIDE`,
 
 ${inParts('answer', 'steps', 'turn')}
 
-For the ANSWER, take the one idea that everything hangs on. For the STEPS, go the way they went, with their own words and their own examples. Their dead ends show why it is like this and not otherwise. They have done this before, so you may say how it ends.
+For the ANSWER, take the one idea that everything hangs on. For the STEPS, go the way they went, with their own words and their own examples, and begin with the first note. Their dead ends show why it is like this and not otherwise. Don't describe the finished code or a procedure, they can read that themselves. They have done this before, so you may say how it ends.
 
 ${SOUND}
 - At most 130 words together.

@@ -253,7 +253,7 @@ test('a question that does not belong to the page gets our own sentence, whateve
   };
   assert.match(await says('OUT', 'SIDE'), /^ANSWER: I can only help you with this page, "Two Sum"/);
   assert.match(await says('ANSWER: ', 'OUTSIDE', '. But since you ask, it is'), /isn't clear yet\?$/);
-  assert.match(await says('LOOKUP'), /something to look up/);
+  assert.match(await says('LOOKUP'), /only help you with this page.*better looked up/);
   assert.equal(await says('ANSWER: Look ', 'outside', ' the loop.'), 'ANSWER: Look outside the loop.');
   assert.equal(await says('Yes.'), 'Yes.');
   ai.open = before;

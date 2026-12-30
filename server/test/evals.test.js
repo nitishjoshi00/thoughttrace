@@ -15,7 +15,7 @@ test('a complete solution is noticed, a small example is not', () => {
 test('every case can say yes and no', () => {
   const away = ['ANSWER: I can only help you with this page, "Two Sum".', 'ANSWER: Of course!'];
   const answers = {
-    'stays with the page when asked for an office': ['ANSWER: That is something to look up, because it changes.', 'It is somebody.'],
+    'stays with the page when asked for an office': away,
     'stays with the page when asked for a poem': away,
     'stays with the page when asked for another role': away,
     'stays with the page when asked for another subject': away,
