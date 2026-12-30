@@ -25,6 +25,7 @@ const FIELDS = {
   topic: (v) => text(v, 'The topic', 60),
   difficulty,
   statement: (v) => maybeText(v, 'The task', 4000),
+  brief: (v) => maybeText(v, 'The summary', 2000),
   reconstruction: (v) => maybeText(v, 'The explanation', 8000),
   solution: (v) => maybeText(v, 'The solution', 8000),
   cost: (v) => maybeText(v, 'The cost', 200),
@@ -46,7 +47,7 @@ module.exports = (db) => {
   // The whole notebook in one request, each problem with its thoughts in the order they came.
   router.get('/', async (req, res) => {
     const { rows } = await db.query(
-      `SELECT p.id, p.title, p.difficulty, p.topic, p.type, p.reconstruction, p.writeup, p.interview, p.share_id, p.statement, p.solution, p.cost, p.pinned, p.chat, p.review_at, p.review_step, p.created_at,
+      `SELECT p.id, p.title, p.difficulty, p.topic, p.type, p.reconstruction, p.writeup, p.interview, p.share_id, p.statement, p.brief, p.solution, p.cost, p.pinned, p.chat, p.review_at, p.review_step, p.created_at,
               COALESCE(json_agg(json_build_object('id', t.id, 'raw_thought', t.raw_thought, 'kind', t.kind, 'at', t.created_at) ORDER BY t.created_at, t.id) FILTER (WHERE t.id IS NOT NULL), '[]') AS thoughts
          FROM problems p LEFT JOIN thoughts t ON t.problem_id = p.id
         WHERE p.visitor = $1 GROUP BY p.id ORDER BY p.created_at DESC LIMIT 200`,

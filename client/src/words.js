@@ -32,10 +32,26 @@ export const isQuestion = (text, type) =>
 
 export const firstLink = (text) => /https?:\/\/\S+/.exec(text || '')?.[0];
 
-/** A pasted link to a problem becomes a page with its name. */
-export function fromLink(text) {
-  const name = /^https?:\/\/\S+\/(?:problems?|challenges)\/([a-z0-9-]+)\S*$/i.exec(text.trim())?.[1];
-  return name ? { title: name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()), statement: text.trim() } : { title: text.trim() };
+// The AI writes in parts, and each one begins with a label: "ANSWER: ...". See PARTS in server/ai/prompt.js.
+const LABEL = /^[\s*_#]*(ANSWER|EXAMPLE|STEPS|YOUR TURN|ASKS|CATCH)\b[*_]*\s*:[*_]*[ \t]*/gim;
+export function parts(text) {
+  const all = [...(text || '').matchAll(LABEL)];
+  if (!all.length) return [];
+  const before = text.slice(0, all[0].index).trim();
+  return [
+    ...(before ? [{ name: 'answer', text: before }] : []),
+    ...all.map((m, i) => ({ name: m[1].toLowerCase().replace(' ', '-'), text: text.slice(m.index + m[0].length, all[i + 1]?.index).trim() }))
+  ].filter((p) => p.text);
+}
+export const plain = (text) => (text || '').replace(LABEL, '\n').trim();
+
+/** What somebody typed or pasted becomes a page: a link gives it a name, and a long text gets a short title and is kept as the description. */
+export function fromText(text) {
+  const clean = text.trim();
+  const name = /^https?:\/\/\S+\/(?:problems?|challenges)\/([a-z0-9-]+)\S*$/i.exec(clean)?.[1];
+  if (name) return { title: name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()), statement: clean, link: true };
+  if (clean.length <= 80) return { title: clean };
+  return { title: `${clean.slice(0, 64).replace(/\s+\S*$/, '')}...`, statement: clean };
 }
 
 export function asMarkdown(p) {
@@ -45,7 +61,8 @@ export function asMarkdown(p) {
   return [
     `# ${p.title}`,
     [t.name, t.id === 'code' && p.difficulty, p.topic].filter(Boolean).join(', '),
-    p.statement && `## The task\n\n${p.statement}`,
+    p.brief && `## What it is about\n\n${plain(p.brief)}`,
+    p.statement && `## How it was described\n\n${p.statement}`,
     p.thoughts.length && `## My thoughts\n\n${p.thoughts.map(thought).join('\n')}`,
     p.solution && `## ${t.result[0]}\n\n${result}`,
     p.cost && `${t.result[2]} ${p.cost}`,

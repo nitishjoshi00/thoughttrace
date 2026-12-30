@@ -36,6 +36,9 @@ ALTER TABLE problems ADD COLUMN IF NOT EXISTS interview JSONB;
 ALTER TABLE problems ADD COLUMN IF NOT EXISTS share_id UUID;
 CREATE UNIQUE INDEX IF NOT EXISTS problems_by_share ON problems (share_id) WHERE share_id IS NOT NULL;
 
+-- What the problem is, in easy words.
+ALTER TABLE problems ADD COLUMN IF NOT EXISTS brief TEXT;
+
 -- One row for each answer of the AI: how long it took and how big it was. Never what was asked or answered.
 CREATE TABLE IF NOT EXISTS ai_calls (
   id UUID PRIMARY KEY,

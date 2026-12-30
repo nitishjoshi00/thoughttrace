@@ -97,6 +97,26 @@ main { min-width: 0; overflow-x: clip; }
 .search li span { font-size: 15.5px; color: var(--pencil); }
 .search [aria-selected=true] { background: var(--mark); color: var(--on-mark); } .search [aria-selected=true] span { color: inherit; }
 
+/* ---------- what the problem is, and the card behind the title ---------- */
+.asks { margin-top: 12px; max-width: 38em; } .asks .link { min-height: 32px; font-weight: 700; } .notes h1 .words { text-align: left; cursor: pointer; }
+.card .asks { margin: 4px 0 2px; font-size: 16.5px; line-height: 1.42; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.demo .asks { margin-top: 10px; min-height: 4.7em; max-width: none; }
+.about-card { width: min(620px, calc(100vw - 32px)); max-height: 86dvh; margin: auto; padding: 0; border: 2px solid var(--ink); border-radius: 10px; background: var(--sheet); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
+.about-card[open] { animation: up .28s var(--out); } .about-card::backdrop { background: #0b142c80; }
+.about-card > div { position: relative; display: grid; gap: 22px; padding: 26px 28px 20px; }
+.about-card h2 { padding-right: 44px; font-size: clamp(25px, 3vw, 32px); overflow-wrap: anywhere; } .about-card h2 .words { padding: 0; font: inherit; letter-spacing: inherit; background: none; } .about-card h2 .edit input { font: 700 21px/1.2 "Familjen Grotesk Variable", system-ui, sans-serif; letter-spacing: -.02em; }
+.about-card section { display: grid; gap: 9px; justify-items: start; } .about-card h3 { font-size: 16px; letter-spacing: 0; color: var(--pencil); } .about-card .working, .about-card textarea { width: 100%; }
+.shut-card { position: absolute; right: 12px; top: 14px; }
+.easy.asks { margin: 0; font-size: 20px; line-height: 1.42; } .easy.example { width: 100%; padding: 11px 15px; border-radius: 6px; background: var(--paper); }
+.described { white-space: pre-wrap; padding-left: 15px; border-left: 3px solid var(--margin); }
+.read-more { display: flex; flex-wrap: wrap; gap: 0 26px; padding-top: 6px; border-top: 1px solid var(--pencil); } .read-more a { padding: 10px 0; font-weight: 700; }
+
+/* an answer of the AI, part by part */
+.part h3 { font-size: 15.5px; letter-spacing: 0; color: var(--pencil); } .part * + * { margin-top: 5px; } .says .part + .part { margin-top: 13px; }
+.part.answer { font-size: 18.5px; line-height: 1.5; } .part.example { padding: 11px 15px 13px; border-radius: 6px; background: var(--paper); } .part.example code { background: var(--sheet); }
+.part.your-turn { position: relative; padding-left: 42px; } .part.your-turn::before { content: "?"; position: absolute; left: 0; top: 3px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ask); color: var(--paper); font: 700 19px/1 "Familjen Grotesk Variable", system-ui, sans-serif; } .part.your-turn p { font: 400 20px/1.38 var(--hand); margin-top: 1px; }
+.part.steps ol { list-style: none; counter-reset: s; padding: 0; } .part.steps li { position: relative; counter-increment: s; margin: 0; padding: 1px 0 13px 40px; } .part.steps li::before { content: counter(s); position: absolute; z-index: 1; left: 0; top: 0; display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: var(--line); color: var(--paper); font-weight: 700; font-size: 15px; } .part.steps li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 20px; bottom: -4px; width: 2.5px; background: var(--line); opacity: .7; }
+
 /* "Is this the one you mean?" */
 .mean { display: grid; gap: 9px; margin-top: 18px; padding: 18px 20px 20px; border-radius: 5px; background: var(--sheet); box-shadow: inset 5px 0 0 var(--line), 0 12px 24px -18px #0b142c80; animation: up .35s var(--out); } .mean .choose { margin-top: 6px; } .mean p:first-child { font: 400 21px/1.3 var(--hand); }
 .notes > .working { margin-top: 16px; }
@@ -141,7 +161,7 @@ main { min-width: 0; overflow-x: clip; }
 .quick button { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--pencil); border-radius: 22px; background: var(--sheet); }
 @media (hover: hover) {   .quick button:hover:enabled { background: var(--mark); color: var(--on-mark); border-color: var(--mark); } }
 .home > section { margin-top: clamp(40px, 5vw, 64px); } .home > .start + section { margin-top: 38px; }
-.demo { min-height: 492px; }
+.demo { min-height: 580px; }
 .demo-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); } .demo-title span { color: var(--pencil); }
 .demo .trace { min-height: 334px; }
 .verdict { margin-top: 12px; min-height: 5em; opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .6s var(--out); }
@@ -308,6 +328,7 @@ label.link { position: relative; display: inline-flex; align-items: center; curs
   .panel { position: static; height: auto; min-height: calc(100dvh - var(--bar) - var(--tabs)); border: 0; overflow: visible; }
   .work[data-tab=notes] .panel, .work:not([data-tab=notes]) .notes { display: none; }
   .ask { height: calc(100dvh - var(--bar) - var(--tabs)); } .talk, .order { padding-inline: 18px; } .write { padding: 10px 18px 12px; } .quick { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px; scrollbar-width: none; } .quick button { flex: none; min-height: 44px; }
+  .about-card { width: 100%; max-width: none; max-height: 88dvh; margin: auto 0 0; border-width: 2px 0 0; border-radius: 14px 14px 0 0; } .about-card > div { padding: 22px 18px calc(16px + env(safe-area-inset-bottom)); }
   .toast { bottom: 76px; } .notes { padding-top: 8px; padding-bottom: 30px; } .acts { margin-bottom: 10px; }
 }
 @media (max-width: 560px) {

@@ -1,14 +1,14 @@
 const express = require('express');
 const { createHash, randomUUID } = require('node:crypto');
 const { HttpError, uuid, text, maybeText, kind, type, difficulty } = require('../http');
-const { messages, JOBS } = require('../ai/prompt');
+const { messages, OFF, JOBS } = require('../ai/prompt');
 const { earlier } = require('../ai/earlier');
 
 const MOST_THOUGHTS = 60;
 const guess = (words) => Math.ceil(words.length / 4); // a token is about four letters
 
 // The page sends its notes along, so the AI also works while the database is away.
-function read({ title, topic, statement, thoughts, solution, cost, chat, ...body }) {
+function read({ title, topic, statement, brief, thoughts, solution, cost, chat, ...body }) {
   if (!Array.isArray(thoughts) || thoughts.length > MOST_THOUGHTS) throw new HttpError(400, `${MOST_THOUGHTS} thoughts at most`);
   return {
     title: text(title, 'The title', 120),
@@ -17,10 +17,31 @@ function read({ title, topic, statement, thoughts, solution, cost, chat, ...body
     topic: text(topic, 'The topic', 60),
     thoughts: thoughts.map((t) => ({ text: text(t?.text, 'A thought', 1000), kind: kind(t?.kind) })),
     statement: statement && maybeText(statement, 'The task', 4000),
+    brief: brief && maybeText(brief, 'The summary', 2000),
     solution: solution && maybeText(solution, 'The result', 8000),
     cost: cost && maybeText(cost, 'The cost', 200),
     chat: (Array.isArray(chat) ? chat : []).slice(-10).map((m) => ({ who: m?.who === 'ai' ? 'ai' : 'you', text: text(m?.text, 'A message', 6000) }))
   };
+}
+
+// If a question doesn't belong to the page, the model writes one agreed word. The visitor gets our own sentence instead,
+// so it is always the same one, whichever model answers. The first letters wait until it is clear which case this is.
+async function* inZone(words, title) {
+  let begin = '';
+  let open = false;
+  const off = () => OFF[/^\W*(?:ANSWER\W+)?(OUTSIDE|LOOKUP)\b/i.exec(begin)?.[1]?.toUpperCase()];
+  for await (const some of words) {
+    if (open) {
+      yield some;
+      continue;
+    }
+    begin += some;
+    if (begin.length < 18) continue;
+    if (off()) return yield off()(title);
+    open = true;
+    yield begin;
+  }
+  if (!open && begin) yield off() ? off()(title) : begin;
 }
 
 module.exports = (db, ai) => {
@@ -38,7 +59,8 @@ module.exports = (db, ai) => {
     if (!JOBS.includes(job)) throw new HttpError(404, 'Not found');
     const input = read(req.body || {});
     if (job === 'ask') input.question = text(req.body.question, 'The question', 1000);
-    else if (job !== 'recognise' && !input.thoughts.length && !input.solution) throw new HttpError(400, 'Write down at least one thought first');
+    else if (!['recognise', 'brief'].includes(job) && !input.thoughts.length && !input.solution)
+      throw new HttpError(400, 'Write down at least one thought first');
 
     // Everybody asks the same about the example pages, and "Two Sum" is the same problem for everybody. Those answers are kept.
     const example = req.body.example === true || job === 'recognise';
@@ -87,7 +109,7 @@ module.exports = (db, ai) => {
       'x-looked-at': (input.earlier || []).map((e) => e.id).join(',')
     });
     try {
-      for await (const words of answer.words) {
+      for await (const words of job === 'ask' ? inZone(answer.words, input.title) : answer.words) {
         if (res.destroyed) return count(true, answer.usage);
         call.whole += words;
         res.write(words);

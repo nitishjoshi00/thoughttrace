@@ -9,7 +9,7 @@ module.exports = (db) => {
   // The talk with the AI and the practice interview stay private.
   router.get('/shared/:share', async (req, res) => {
     const { rows } = await db.query(
-      `SELECT p.title, p.type, p.difficulty, p.topic, p.statement, p.reconstruction, p.writeup, p.solution, p.cost, p.created_at,
+      `SELECT p.title, p.type, p.difficulty, p.topic, p.statement, p.brief, p.reconstruction, p.writeup, p.solution, p.cost, p.created_at,
               COALESCE(json_agg(json_build_object('id', t.id, 'raw_thought', t.raw_thought, 'kind', t.kind, 'at', t.created_at) ORDER BY t.created_at, t.id) FILTER (WHERE t.id IS NOT NULL), '[]') AS thoughts
          FROM problems p LEFT JOIN thoughts t ON t.problem_id = p.id WHERE p.share_id = $1 GROUP BY p.id`,
       [req.params.share]

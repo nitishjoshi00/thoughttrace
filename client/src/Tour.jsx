@@ -4,9 +4,9 @@ import Icon from './Icon';
 import Trace from './Trace';
 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const site = EXAMPLES.find((e) => e.id === 'empty-site');
+const orders = EXAMPLES.find((e) => e.id === 'slow-orders');
 const moon = EXAMPLES.find((e) => e.id === 'moon');
-const coins = EXAMPLES.find((e) => e.id === 'coin-change');
+const brackets = EXAMPLES.find((e) => e.id === 'brackets');
 
 // Each scene gets the number of its step, and draws what is there at that step. So a pause is only a number that stops counting.
 const CODE = [
@@ -34,13 +34,11 @@ function Written({ step }) {
 }
 
 const HINT =
-  'Good question. The server is fine, so go one step further back. What sits between it and your notes, and what does it do when nobody visits?'.split(
-    ' '
-  );
+  'If the code is the same, something else has grown. What does the database have to look through today that was not there last year?'.split(' ');
 function Asked({ step }) {
   return (
     <>
-      {step > 0 && <p className="says you">The server is up, but the page is empty. What now?</p>}
+      {step > 0 && <p className="says you">Nobody has changed the code. Why is it slow now?</p>}
       {step === 1 && (
         <div className="working">
           <svg viewBox="0 0 120 40" aria-hidden="true">
@@ -62,7 +60,7 @@ function Asked({ step }) {
 function Sorted({ step }) {
   return (
     <>
-      <Trace thoughts={coins.thoughts} clear={step > 0} />
+      <Trace thoughts={brackets.thoughts} clear={step > 0} />
       <p className="labels">
         {[
           ['flow', 'How your thinking flowed'],
@@ -81,8 +79,8 @@ function Sorted({ step }) {
 function Marked({ step }) {
   return (
     <>
-      {step > 0 && <p className="says ai">Why did you not just always take the biggest coin?</p>}
-      {step > 1 && <p className="says you">Because with 1, 3 and 4 it needs three coins for 6, and two threes are enough.</p>}
+      {step > 0 && <p className="says ai">Why did you not just count the brackets?</p>}
+      {step > 1 && <p className="says you">Because )( has one of each and is still wrong. The order matters, so I needed a pile.</p>}
       {step > 2 && (
         <p className="mark-circle">
           8<small>/10</small>
@@ -138,7 +136,7 @@ const SCENES = [
     name: 'Write',
     words: 'So write down what you think, while you think it. Dead ends too. Type, or just talk.',
     steps: [1100, 1100, 1100, 1100, 1100],
-    show: ({ step }) => <Trace thoughts={site.thoughts.slice(0, step + 1)} clear={false} />
+    show: ({ step }) => <Trace thoughts={orders.thoughts.slice(0, step + 1)} clear={false} />
   },
   {
     name: 'Ask',

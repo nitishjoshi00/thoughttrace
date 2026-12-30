@@ -22,7 +22,12 @@ function createApp({ db, ai, origins = [], aiPerHour = 30 }) {
   );
 
   app.get('/health', async (req, res) => {
-    res.json({ status: 'ok', database: (await db.isUp()) ? 'up' : 'down', ai: ai.state() });
+    res.json({
+      status: 'ok',
+      version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7),
+      database: (await db.isUp()) ? 'up' : 'down',
+      ai: ai.state()
+    });
   });
 
   app.get('/providers', async (req, res) => {

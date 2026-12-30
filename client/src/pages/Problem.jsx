@@ -4,7 +4,8 @@ import { shared } from '../api';
 import { addThought, editThought, NEW, remind, removeProblem, removeThought, review, share, shareLink, toast, updateProblem } from '../notebook';
 import { EXAMPLES } from '../examples';
 import { TOPICS, typeOf, TYPES } from '../types';
-import { asMarkdown, dueIn, firstLink, fromLink, kindOf, KINDS } from '../words';
+import { asMarkdown, dueIn, fromText, kindOf, KINDS, parts } from '../words';
+import About from '../About';
 import Add from '../Add';
 import Ask from '../Ask';
 import Editable from '../Editable';
@@ -155,10 +156,21 @@ function Page({ book, problem }) {
   // On a phone one part fills the screen. On a laptop the notes are always there, and this is the part beside them.
   const [tab, setTab] = useState(state?.tab || (!wide.matches ? 'notes' : open || !mine ? 'explain' : 'ask'));
   const [playing, setPlaying] = useState(0);
-  const [task, setTask] = useState(false); // is the field with the task open?
+  const [about, setAbout] = useState(''); // the card behind the title: 'read', or 'describe' to begin with the description
   const all = problem.thoughts.length;
-  const link = firstLink(problem.statement);
   const set = (fields) => updateProblem(problem.id, fields);
+
+  const rename = (text) => {
+    const { title, statement, link } = fromText(text);
+    set({
+      title: title.slice(0, 120),
+      ...(statement && !problem.statement && { statement }),
+      ...(link && type.id === 'learn' && { type: 'code' }),
+      ...(problem.brief && !problem.statement && { brief: '' }) // it explained the old name
+    });
+  };
+  const asks = parts(problem.brief)[0]?.text;
+  const known = book.known[problem.id];
 
   useEffect(() => {
     if (!playing) return;
@@ -175,49 +187,25 @@ function Page({ book, problem }) {
       <section className="notes" aria-label="Notes">
         <Acts problem={problem} mine={mine} playing={playing} setPlaying={setPlaying} />
         <h1>
-          {mine ? (
-            <Editable
-              value={problem.title}
-              label="Change the title"
-              max={300}
-              start={!!state?.fresh && problem.title === NEW}
-              onSave={(text) => {
-                const { title, statement } = fromLink(text);
-                set({
-                  title: title.slice(0, 120),
-                  ...(statement && !problem.statement && { statement, type: type.id === 'learn' ? 'code' : type.id })
-                });
-              }}
-            />
+          {mine && state?.fresh && problem.title === NEW ? (
+            <Editable value={problem.title} label="Change the title" max={4000} start onSave={rename} />
           ) : (
-            problem.title
+            <button type="button" className="words" title="What is this problem about?" aria-haspopup="dialog" onClick={() => setAbout('read')}>
+              {problem.title}
+            </button>
           )}
         </h1>
         <Facts problem={problem} mine={mine} set={set} />
-        {mine && <Recognise book={book} problem={problem} showTask={() => setTask(true)} />}
-
-        {(mine || problem.statement) && (
-          <details className="fold" open={task} onToggle={(e) => setTask(e.target.open)}>
-            <summary>
-              {type.id === 'learn' ? 'What it says in the book' : 'The task'}
-              {problem.statement ? '' : ', if you want the AI to know it'}
-            </summary>
-            <textarea
-              rows="4"
-              maxLength={4000}
-              readOnly={!mine}
-              value={problem.statement || ''}
-              aria-label="The task"
-              placeholder="Paste the text or the link. An error message is good too"
-              onChange={(e) => set({ statement: e.target.value })}
-            />
-            {link && (
-              <a href={link} target="_blank" rel="noreferrer">
-                Open the link
-              </a>
-            )}
-          </details>
+        {(asks || (problem.title !== NEW && !known?.task && !known?.none)) && (
+          <p className="asks">
+            {asks}{' '}
+            <button type="button" className="link" aria-haspopup="dialog" onClick={() => setAbout('read')}>
+              {asks ? 'More about the problem' : 'What is this problem about?'}
+            </button>
+          </p>
         )}
+        {mine && <Recognise book={book} problem={problem} describe={() => setAbout('describe')} />}
+        {about && <About book={book} problem={problem} mine={mine} rename={rename} start={about} close={() => setAbout('')} />}
 
         {!all && (
           <p className="empty">

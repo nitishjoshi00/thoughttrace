@@ -121,8 +121,8 @@ export default function Built() {
           model that happens to answer.
         </p>
         <p className="onward">
-          <Link className="btn" to="/example/sleeping-server" state={{ tab: 'interview' }}>
-            Let the AI ask you about this design
+          <Link className="btn" to="/example/short-links" state={{ tab: 'interview' }}>
+            Let the AI interview you about a design
           </Link>
           <a href={REPO}>All the code</a>
           <Link to="/product">What it would take to be a product</Link>

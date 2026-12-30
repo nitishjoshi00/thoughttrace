@@ -16,7 +16,8 @@ The free server sleeps, so the first answer can take a minute. Writing works at 
 - Six kinds of pages. The AI helps differently with each of them.
 - Every thought is an idea, a question, a dead end or a "got it". The line between them shows where you got lost.
 - Write only the name of a coding problem, or paste a link to it. It asks "Is this the one you mean?" before you start.
-- **Ask** while you work. The answer arrives word by word, and looks at your older pages if they fit.
+- Click the title of a page and a card opens: what the problem is in easy words, what makes it tricky, a small example, how it was described, and where to read more.
+- **Ask** while you work. An answer has parts: what a friend would say first, a small example, and one question back. It stays with the page. Ask it who the president is, and it says that it can only help here. The answer arrives word by word, and looks at your older pages if they fit.
 - **Interview**: four questions about your own page, by typing or talking, and then marks out of 10.
 - **In order**: how you got there, what was good, what is missing. Then turn it into an interview answer, a bug report, a design note or a decision record.
 - Pages come back after 1, 3, 7, 16, 35 and 90 days, covered, to see whether you still know them. If it's gone, it explains the page to you again with your own words.
@@ -38,6 +39,7 @@ React (Vercel)  ->  Express (Render)  ->  PostgreSQL (Supabase)
 | Several AI providers. A refused key, a missing model and a full queue are treated differently | `server/ai/client.js` |
 | Older pages that fit a question, found with PostgreSQL full text search | `server/ai/earlier.js` |
 | What the AI is told, for each kind of page | `server/ai/prompt.js` |
+| Questions that don't belong to the page get our own sentence | `inZone` in `server/routes/ai.js` |
 | Checks for the quality of the answers | `server/evals/` |
 
 ## Tests
@@ -45,7 +47,7 @@ React (Vercel)  ->  Express (Render)  ->  PostgreSQL (Supabase)
 ```bash
 cd server
 npm test                # the whole API on a PostgreSQL inside Node, no database and no key needed
-npm run evals           # asks a running server thirteen questions and checks the answers
+npm run evals           # asks a running server nineteen questions and checks the answers
 ```
 
 GitHub runs the tests after every push, visits the live site every day with one real question, and checks the quality of the answers once a week. Vercel visits the database every day as well, because GitHub stops scheduled jobs in a repository that has been quiet for 60 days.

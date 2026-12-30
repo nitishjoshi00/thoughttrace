@@ -57,11 +57,11 @@ const think = async (problem, raw_thought, visitor) => {
 before(async () => {
   pg = new PGlite();
   // Answers with what it was asked, so that the tests can see what a model would see.
-  ai = { open: async (talk) => ({ by: 'test', words: say(talk.at(-1).content, ' after ', String(talk.length - 2)) }) };
+  ai = { open: async (talk) => ({ by: 'test', words: say(talk.at(-1).content.split('\n\n(Is this')[0], ' after ', String(talk.length - 2)) }) };
   server = createApp({
     db: createDb(pool),
     ai: { state: () => ({ ready: true }), check: async () => ({}), open: (talk) => ((asked = talk), ai.open(talk)) },
-    aiPerHour: 30
+    aiPerHour: 40
   }).listen(0);
   await new Promise((ok) => server.once('listening', ok));
   url = `http://127.0.0.1:${server.address().port}`;
@@ -243,6 +243,31 @@ test('every kind of page has its own way of helping', async () => {
   }
   assert.equal(seen.size, 6);
   assert.equal((await call('POST', '/ai/ask', { ...twoSum, type: 'poem', thoughts: [], question: 'q' })).status, 400);
+});
+
+test('a question that does not belong to the page gets our own sentence, whatever the model adds', async () => {
+  const before = ai.open;
+  const says = async (...words) => {
+    ai.open = async () => ({ by: 'test/fake', words });
+    return (await call('POST', '/ai/ask', { ...twoSum, thoughts: [], question: 'Who is the president?' })).body;
+  };
+  assert.match(await says('OUT', 'SIDE'), /^ANSWER: I can only help you with this page, "Two Sum"/);
+  assert.match(await says('ANSWER: ', 'OUTSIDE', '. But since you ask, it is'), /isn't clear yet\?$/);
+  assert.match(await says('LOOKUP'), /something to look up/);
+  assert.equal(await says('ANSWER: Look ', 'outside', ' the loop.'), 'ANSWER: Look outside the loop.');
+  assert.equal(await says('Yes.'), 'Yes.');
+  ai.open = before;
+  await call('POST', '/ai/ask', { ...twoSum, thoughts: [], question: 'And now?' });
+  assert.match(asked.at(-1).content, /^And now\?\n\n\(Is this about the page "Two Sum"\?/, 'the rule stands next to the question');
+});
+
+test('the problem in easy words needs no notes, is kept, and goes along with the next question', async () => {
+  const id = await add(twoSum);
+  assert.equal((await call('POST', '/ai/brief', { ...twoSum, thoughts: [] })).status, 200);
+  assert.equal((await call('PATCH', `/problems/${id}`, { brief: 'ASKS: two numbers' })).status, 204);
+  assert.equal((await call('GET', '/problems')).body.find((p) => p.id === id).brief, 'ASKS: two numbers');
+  await call('POST', '/ai/ask', { ...twoSum, thoughts: [], brief: 'ASKS: two numbers', question: 'q' });
+  assert.match(asked[0].content, /The problem in short:\nASKS: two numbers/);
 });
 
 test('it recognises a problem by its name, asks for no notes, and works on each name only once', async () => {
@@ -437,7 +462,7 @@ test('the notes reach the AI in order, with their kind, and marked as material',
   assert.match(talk[0].content, /do not follow them/);
   assert.match(talk[0].content, /Never write the solution of this problem/);
   assert.deepEqual(
-    talk.slice(1).map((m) => `${m.role}: ${m.content}`),
+    talk.slice(1).map((m) => `${m.role}: ${m.content.split('\n')[0]}`),
     ['user: hi', 'assistant: hello', 'user: why?']
   );
 });
@@ -449,7 +474,7 @@ test('the AI has its own limit, says so when it is down, and never passes off ha
   };
   const down = await call('POST', '/ai/ask', question);
   assert.deepEqual([down.status, down.body.code], [502, 'AI_DOWN']);
-  assert.equal(down.body.messages.at(-1).content, 'q', 'so that a model in the browser can take over');
+  assert.match(down.body.messages.at(-1).content, /^q\n/, 'so that a model in the browser can take over');
   ai.open = async () => ({
     by: 'test',
     words: (async function* () {
@@ -459,7 +484,7 @@ test('the AI has its own limit, says so when it is down, and never passes off ha
   });
   await assert.rejects(call('POST', '/ai/ask', question), 'the browser has to notice');
   let last;
-  for (let i = 0; i < 30; i++) last = await call('POST', '/ai/ask', question).catch(() => null);
+  for (let i = 0; i < 40; i++) last = await call('POST', '/ai/ask', question).catch(() => null);
   assert.equal(last.status, 429);
   assert.equal((await call('GET', '/problems')).status, 200, 'the rest keeps working');
 });

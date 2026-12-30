@@ -4,7 +4,7 @@
 // so sending the same change twice does no harm.
 import { request, stream } from './api';
 import { askBrowser } from './browserAi';
-import { firstLink, isQuestion } from './words';
+import { firstLink, isQuestion, parts } from './words';
 
 const KEY = 'tt-notebook';
 const read = () => {
@@ -218,7 +218,7 @@ async function live(problem, job, body, done, place = job) {
   stops[key] = new AbortController();
   const { signal } = stops[key];
   const onText = (text) => put({ text });
-  const { type, title, difficulty, topic, statement, solution, cost } = problem;
+  const { type, title, difficulty, topic, statement, brief, solution, cost } = problem;
   const thoughts = problem.thoughts.slice(-60).map((t) => ({ text: t.raw_thought, kind: t.kind }));
   const page = {
     type,
@@ -226,6 +226,7 @@ async function live(problem, job, body, done, place = job) {
     difficulty,
     topic,
     statement,
+    brief,
     solution,
     cost,
     thoughts,
@@ -280,6 +281,7 @@ const onlyAName = (p) =>
   !isQuestion(p.title, p.type) &&
   !p.thoughts.length &&
   !p.solution &&
+  !p.brief &&
   (!p.statement || p.statement.trim() === firstLink(p.statement));
 const setKnown = (id, known) => show({ known: { ...state.known, [id]: known } });
 export function recognise(problem) {
@@ -287,16 +289,26 @@ export function recognise(problem) {
   if (problem.example || !onlyAName(problem) || state.known[problem.id]?.name === name) return;
   setKnown(problem.id, { name });
   live(problem, 'recognise', {}, ({ text }) => {
-    const [title, ...task] = text.split('\n').filter((line) => line.trim());
-    const found = task.length > 0 && !/^\W*unknown/i.test(text);
-    setKnown(problem.id, found ? { name, title: title.replace(/^[#*\s]+|[*\s]+$/g, '').slice(0, 120), task: task.join('\n') } : { name, none: true });
+    const [title, ...rest] = text.trim().split('\n');
+    const task = rest.join('\n').trim();
+    setKnown(problem.id, parts(task).length > 1 ? { name, title: title.replace(/^[#*\s]+|[*\s]+$/g, '').slice(0, 120), task } : { name, none: true });
   });
 }
 export function thatsIt(problem, yes) {
   const { name, title, task } = state.known[problem.id];
   setKnown(problem.id, { name });
-  if (yes) updateProblem(problem.id, { type: 'code', title, statement: [task, problem.statement].filter(Boolean).join('\n\n').slice(0, 4000) });
-  if (yes) setKnown(problem.id, { name: title });
+  if (yes) updateProblem(problem.id, { type: 'code', title, brief: task.slice(0, 2000) });
+}
+
+/** The problem in easy words, for the card behind the title. If there is too little to go by, the AI says so instead of guessing. */
+export function brief(problem) {
+  const known = { ...state.known[problem.id], unclear: false };
+  setKnown(problem.id, known);
+  return live(problem, 'brief', {}, ({ text }) => {
+    if (state.problems.find((p) => p.id === problem.id)?.title !== problem.title) return; // it got another name meanwhile
+    if (parts(text).length > 1) updateProblem(problem.id, { brief: text.slice(0, 2000) });
+    else setKnown(problem.id, { ...known, unclear: true });
+  });
 }
 
 /** The next step of the practice interview. Without an answer it begins. */
@@ -332,6 +344,7 @@ export function putIn(pages) {
       'difficulty',
       'topic',
       'statement',
+      'brief',
       'solution',
       'cost',
       'reconstruction',

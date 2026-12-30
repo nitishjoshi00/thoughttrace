@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { addProblem, ask, isDue, markOf, snapshot } from '../notebook';
 import { EXAMPLES } from '../examples';
 import { TYPES, typeOf } from '../types';
-import { count, fromLink, isQuestion } from '../words';
+import { count, fromText, isQuestion, parts } from '../words';
 import Icon from '../Icon';
 import Trace, { Scribble } from '../Trace';
 
@@ -40,6 +40,7 @@ function Demo() {
         <b>{example.title}</b>
         <span>{turn.clear ? 'in order' : 'while thinking'}</span>
       </p>
+      <p className="asks">{parts(example.brief)[0].text}</p>
       <Trace key={example.id} thoughts={example.thoughts.slice(0, turn.shown)} clear={turn.clear} />
       <p className={`verdict ${turn.clear ? 'on' : ''}`}>
         <mark>What was good</mark> {good}.
@@ -63,12 +64,12 @@ function Start() {
       field.current.focus();
       return;
     }
-    const page = fromLink(text);
-    const id = addProblem({ ...page, type: page.statement && type.id === 'learn' ? 'code' : type.id });
+    const { link, ...page } = fromText(text);
+    const id = addProblem({ ...page, type: link && type.id === 'learn' ? 'code' : type.id });
     if (question)
       ask(
         snapshot().problems.find((p) => p.id === id),
-        text.trim()
+        text.trim().slice(0, 1000)
       );
     go(`/problem/${id}`, { state: question ? { tab: 'ask' } : null });
   };
@@ -89,7 +90,7 @@ function Start() {
           id="start"
           ref={field}
           value={text}
-          maxLength={300}
+          maxLength={4000}
           placeholder={type.start}
           aria-invalid={wrong}
           aria-describedby={wrong ? 'no-title' : undefined}
@@ -121,6 +122,7 @@ function Card({ p, to }) {
           {type.id === 'code' ? <span className={`level ${p.difficulty}`}>{p.difficulty}</span> : <b className="type">{type.name}</b>}{' '}
           {p.topic !== 'No topic' && p.topic}
         </span>
+        {p.brief && <span className="asks">{parts(p.brief)[0]?.text}</span>}
         <Scribble thoughts={p.thoughts} clear={!!p.reconstruction} />
         <span className="foot">
           <span>{p.thoughts.length ? count(p.thoughts.length, 'thought') : p.chat?.length ? 'a talk' : 'empty'}</span>
@@ -199,7 +201,7 @@ export default function Home({ book }) {
   const mine = book.problems.length > 0;
   const examples = (
     <section>
-      <h2>{mine ? 'Examples' : 'Six finished pages to look into'}</h2>
+      <h2>{mine ? 'Examples' : 'Six small problems, already thought through'}</h2>
       <ul className="wall">
         {EXAMPLES.map((p) => (
           <Card key={p.id} p={p} to={`/example/${p.id}`} />

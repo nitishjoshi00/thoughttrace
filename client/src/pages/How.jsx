@@ -11,7 +11,7 @@ export default function How() {
         <Link className="btn" to="/">
           Start a page
         </Link>
-        <Link to="/example/empty-site">Look into a finished one</Link>
+        <Link to="/example/slow-orders">Look into a finished one</Link>
       </p>
       <Break />
       <p className="onward">

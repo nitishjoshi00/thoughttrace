@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
 import { Link } from 'react-router-dom';
 import { ask, clearTalk, FORGOT, rate, remind, stopAi, talkOf } from './notebook';
 import { typeOf } from './types';
+import Answer from './Answer';
 import Icon from './Icon';
 import Working from './Working';
 
@@ -60,7 +60,7 @@ export default function Ask({ book, problem }) {
         )}
         {talk.map((m, i) => (
           <div key={i} className={`says ${m.who}`}>
-            {m.who === 'ai' ? <ReactMarkdown>{m.text}</ReactMarkdown> : <p>{m.text}</p>}
+            {m.who === 'ai' ? <Answer text={m.text} /> : <p>{m.text}</p>}
             {m.used && <Used ids={m.used} book={book} />}
           </div>
         ))}
@@ -89,7 +89,7 @@ export default function Ask({ book, problem }) {
         {live.busy && !live.text && <Working server={book.server} since={live.since} stop={() => stopAi(problem.id, 'ask')} />}
         {live.busy && live.text && (
           <div className="says ai writing">
-            <ReactMarkdown>{live.text}</ReactMarkdown>
+            <Answer text={live.text} live />
             <button type="button" className="link" onClick={() => stopAi(problem.id, 'ask')}>
               Stop
             </button>

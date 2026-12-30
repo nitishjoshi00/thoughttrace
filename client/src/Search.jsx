@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { addProblem } from './notebook';
 import { EXAMPLES } from './examples';
 import { turnLight } from './light';
-import { fromLink } from './words';
+import { fromText, plain } from './words';
 
 // Everything that is written on a page, from the most to the least important. The first line that fits is shown.
 const lines = (p) =>
@@ -11,11 +11,12 @@ const lines = (p) =>
     p.title,
     p.topic,
     ...p.thoughts.map((t) => t.raw_thought),
+    plain(p.brief),
     p.statement,
     p.solution,
     p.reconstruction,
     p.writeup,
-    ...(p.chat || []).map((m) => m.text)
+    ...(p.chat || []).map((m) => plain(m.text))
   ].filter(Boolean);
 
 function find(pages, words) {
@@ -63,7 +64,7 @@ export default function Search({ book, close }) {
     })),
     ...commands.map(([name, act]) => ({ id: name, name, act })),
     ...(words.length
-      ? [{ id: 'new', name: `Open a new page: ${fromLink(text).title}`, act: () => go(`/problem/${addProblem(fromLink(text))}`) }]
+      ? [{ id: 'new', name: `Open a new page: ${fromText(text).title}`, act: () => go(`/problem/${addProblem(fromText(text))}`) }]
       : [])
   ];
   const chosen = Math.min(at, found.length - 1);

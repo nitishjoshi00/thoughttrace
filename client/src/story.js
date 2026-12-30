@@ -208,30 +208,47 @@ const answer = kept
   },
   {
     title: 'Good answers that sounded like a manual',
-    what: 'The first real answers were correct, and strange. "What is dynamic programming?" came back with overlapping sub-problems, a list and a formula. Nobody talks like that to a friend.',
-    fix: 'The model now gets rules for how a friend talks, and two examples of good answers. The examples do more than the rules. A check looks for lists, headings and formulas, and it runs every week.',
+    what: 'The first real answers were correct, and terrible to read. "What is dynamic programming?" came back with overlapping sub-problems, a list and a formula, in one block of text. Nobody talks like that to a friend.',
+    fix: 'An answer has fixed parts now: what you would say first, a small example, and one question back. The page draws each part differently. The prompt got shorter, and shows three answers that are right. That helped more than all the rules before.',
     file: 'server/ai/prompt.js',
-    code: `Two answers that sound right:
+    code: `Their note was "sort the list first", and
+they asked "Is my idea right?"
 
-Their note was "sort the list first",
-and they asked "Is my idea right?":
-
-"Nearly! Sorting makes the pairs easy to find.
-But try it with [3, 1, 2]: once it is sorted,
-can you still tell where the 3 was?"`,
+ANSWER: Nearly! Sorting makes the pairs easy
+to find, but you lose something on the way.
+EXAMPLE: Take [3, 1, 2] and sort it. Can you
+still tell where the 3 was?
+YOUR TURN: What does the task want back,
+the numbers or their places?`,
     ask: 'Why not simply use a bigger model?',
     answer: 'The model knew enough. It did not know who it was talking to. That belongs into the prompt, where I can read it, change it and test it.'
+  },
+  {
+    title: 'It knew who the president was',
+    what: 'Somebody asked it on a page about coins who the president of the United States is. It answered, and its answer was more than two years old. It had been told to help with the page, but nobody had told it to stay there.',
+    fix: 'If a question does not belong to the page, the model has to write one agreed word, and the server turns that into our own sentence. The rule stands once more right next to the question, because models forget it when it is far away. Four of the weekly checks try to lead it off the page.',
+    file: 'server/routes/ai.js',
+    code: `for await (const some of words) {
+  if (open) { yield some; continue; }
+  begin += some;
+  if (begin.length < 18) continue; // too early to say
+  if (off()) return yield off()(title);
+  open = true;
+  yield begin;
+}`,
+    ask: 'Is one sentence in the prompt not enough?',
+    answer:
+      'No. There are studies in which even large models follow such a sentence only some of the time. So I help them in two ways, and I count how often it goes wrong. If it ever mattered for safety, I would put a second, small model in front that only answers yes or no.'
   },
   {
     title: '"Two Sum", and nothing else',
     what: 'Many people know only the name of a problem, or have a link. Then the AI has nothing to work with, and a model that has nothing likes to invent something.',
     fix: 'The app says which problem it thinks it is and asks "Is this the one you mean?". Nothing is written down before you say yes. If the model is not sure, it has to answer with one agreed word, and then the app asks for the text.',
     file: 'client/src/notebook.js',
-    code: `const [title, ...task] = text.split('\\n');
-const found = task.length > 0
-  && !/^\\W*unknown/i.test(text);
-setKnown(problem.id, found
-  ? { name, title, task: task.join('\\n') }
+    code: `const [title, ...rest] = text.trim().split('\\n');
+const task = rest.join('\\n').trim();
+setKnown(problem.id, parts(task).length > 1
+  ? { name, title, task }
   : { name, none: true });`,
     ask: "Why don't you read the page behind the link?",
     answer:
