@@ -4,6 +4,7 @@ require('dotenv').config();
 // Free models come and go. In December 2026 the model this app was built on had left the catalogue and its key was refused,
 // and nobody had noticed. So there are several providers, each with a few models. They all speak the OpenAI format,
 // which makes a provider nothing more than an address, a key and some names. The first one that answers is used.
+// `careful` is for questions where a wrong answer does harm: the model thinks longer before it writes.
 // `pick` is for the day when all the names are gone: then the provider is asked for its list, and the first names that fit are tried.
 const providers = [
   {
@@ -11,7 +12,11 @@ const providers = [
     baseURL: 'https://api.groq.com/openai/v1',
     key: process.env.GROQ_API_KEY,
     models: [
-      { model: 'openai/gpt-oss-120b', extra: { reasoning_effort: 'medium', include_reasoning: false } },
+      {
+        model: 'openai/gpt-oss-120b',
+        extra: { reasoning_effort: 'medium', include_reasoning: false },
+        careful: { reasoning_effort: 'high', max_tokens: 5000 }
+      },
       { model: 'qwen/qwen3.8-27b', extra: { reasoning_effort: 'none' } },
       { model: 'openai/gpt-oss-20b', extra: { reasoning_effort: 'low', include_reasoning: false } }
     ],

@@ -17,8 +17,15 @@ function createAi(providers, makeClient = (p) => new OpenAI({ apiKey: p.key, bas
   let answering = null;
 
   // Opens the answer word by word. Going on to the next model is only possible before the first word, so that word is part of the attempt.
-  async function attempt(source, m, messages, settings) {
-    const stream = await source.client.chat.completions.create({ model: m.model, messages, stream: true, ...settings, ...m.extra });
+  async function attempt(source, m, messages, { careful, ...settings }) {
+    const stream = await source.client.chat.completions.create({
+      model: m.model,
+      messages,
+      stream: true,
+      ...settings,
+      ...m.extra,
+      ...(careful && m.careful)
+    });
     const usage = {};
     const words = answerOnly(pieces(stream, usage));
     const first = await words.next();

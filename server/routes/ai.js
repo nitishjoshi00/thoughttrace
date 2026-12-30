@@ -5,6 +5,8 @@ const { messages, OFF, JOBS } = require('../ai/prompt');
 const { earlier } = require('../ai/earlier');
 
 const MOST_THOUGHTS = 60;
+// With little thinking the model told somebody that their way doesn't work, although it does.
+const CAREFUL = ['ask', 'interview'];
 const guess = (words) => Math.ceil(words.length / 4); // a token is about four letters
 
 // The page sends its notes along, so the AI also works while the database is away.
@@ -92,7 +94,7 @@ module.exports = (db, ai) => {
 
     let answer;
     try {
-      answer = kept ? { by: kept.model, words: [kept.text] } : await ai.open(talk);
+      answer = kept ? { by: kept.model, words: [kept.text] } : await ai.open(talk, { careful: CAREFUL.includes(job) });
     } catch {
       count(false);
       // The messages go back, so that a browser with a model of its own can answer them itself.

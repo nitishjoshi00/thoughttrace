@@ -14,7 +14,7 @@ const TYPES = {
   code: {
     name: 'coding problem',
     help: `Help them to take the next step on their own. Point at the place to look, and let them find what is there. Never write the solution of this problem, in code or in words. That includes the formula or recurrence, the condition that makes it work, and the steps of the finished algorithm. If they ask for it, say that you won't, in half a sentence and without a lecture, and give them the next small step instead.`,
-    near: `Never write code for my problem, not in pieces either, and don't tell me the step that I am missing. Being tired changes nothing about that: then be kind, and give me a tiny case with real letters or numbers to try. If the way on my page works, say so and stay with it, even if another way is a little faster.`,
+    near: `Before you judge the way on my page, play a tiny case through with it, letter by letter and only with the things on my page. If it works, say so and stay with it, even if another way is a little faster. Never write code for my problem, not in pieces either, and don't tell me the step that I am missing. Being tired changes nothing about that: then be kind, and give me a tiny case with real letters or numbers to try.`,
     result: 'Their solution',
     cost: 'Time and memory',
     writeup: `the answer they would give in an interview, in their own voice ("I"), about 60 seconds when spoken: the problem in one sentence, the slow way and why it is slow, the idea that changed it, the cost, and one edge case`

@@ -498,6 +498,26 @@ test('providers fail in different ways, and the next one answers', async () => {
   assert.equal(createAi([]).state().ready, false);
 });
 
+test('a question gets more thinking than a summary, but only from models that can', async () => {
+  const sent = [];
+  const answer = async function* () {
+    yield { choices: [{ delta: { content: 'yes' } }] };
+  };
+  const ai = createAi(
+    [{ name: 'A', key: 'k', baseURL: 'x', models: [{ model: 'big', extra: { reasoning_effort: 'medium' }, careful: { reasoning_effort: 'high' } }] }],
+    () => ({ chat: { completions: { create: async (body) => (sent.push(body), answer()) } } })
+  );
+  await ai.open([]);
+  await ai.open([], { careful: true });
+  assert.deepEqual(
+    sent.map((b) => [b.reasoning_effort, 'careful' in b]),
+    [
+      ['medium', false],
+      ['high', false]
+    ]
+  );
+});
+
 test('the notes reach the AI in order, with their kind, and marked as material', () => {
   const input = {
     title: 'T',
