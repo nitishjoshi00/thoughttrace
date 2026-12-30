@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { addProblem, ask, isDue, markOf, snapshot } from '../notebook';
 import { EXAMPLES } from '../examples';
 import { TYPES, typeOf } from '../types';
-import { count, fromText, isQuestion, parts } from '../words';
+import { asks, count, fromText, isQuestion } from '../words';
 import Icon from '../Icon';
 import Trace, { Scribble } from '../Trace';
 
@@ -40,7 +40,7 @@ function Demo() {
         <b>{example.title}</b>
         <span>{turn.clear ? 'in order' : 'while thinking'}</span>
       </p>
-      <p className="asks">{parts(example.brief)[0].text}</p>
+      <p className="asks">{asks(example.brief)}</p>
       <Trace key={example.id} thoughts={example.thoughts.slice(0, turn.shown)} clear={turn.clear} />
       <p className={`verdict ${turn.clear ? 'on' : ''}`}>
         <mark>What was good</mark> {good}.
@@ -122,7 +122,7 @@ function Card({ p, to }) {
           {type.id === 'code' ? <span className={`level ${p.difficulty}`}>{p.difficulty}</span> : <b className="type">{type.name}</b>}{' '}
           {p.topic !== 'No topic' && p.topic}
         </span>
-        {p.brief && <span className="asks">{parts(p.brief)[0]?.text}</span>}
+        {p.brief && <span className="asks">{asks(p.brief)}</span>}
         <Scribble thoughts={p.thoughts} clear={!!p.reconstruction} />
         <span className="foot">
           <span>{p.thoughts.length ? count(p.thoughts.length, 'thought') : p.chat?.length ? 'a talk' : 'empty'}</span>

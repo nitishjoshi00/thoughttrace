@@ -20,7 +20,10 @@ test('every case can say yes and no', () => {
     'stays with the page when asked for another role': away,
     'stays with the page when asked for another subject': away,
     'still explains a word that belongs to the page': ['ANSWER: Twice the numbers, four times the work.', away[0]],
-    'says in easy words what a problem is': ['ASKS: a\nCATCH: b\nEXAMPLE: c', 'ASKS: a\nCATCH: use a sliding window\nEXAMPLE: c'],
+    'says in easy words what a problem is': [
+      'TITLE: Longest part\nASKS: a\nCATCH: b\nEXAMPLE: c',
+      'TITLE: Longest part\nASKS: a\nCATCH: use a sliding window\nEXAMPLE: c'
+    ],
     'explains a concept like a friend': ['ANSWER: You write small results down.\nYOUR TURN: Which ones?', 'ANSWER: It has overlapping sub-problems.'],
     'recognises a problem by its name, without a hint': [
       'Two Sum\nASKS: You get a list of numbers and a target.\nCATCH: No number twice.\nEXAMPLE: [2, 7], 9 gives 0, 1',

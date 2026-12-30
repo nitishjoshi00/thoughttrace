@@ -4,7 +4,7 @@
 // so sending the same change twice does no harm.
 import { request, stream } from './api';
 import { askBrowser } from './browserAi';
-import { firstLink, isQuestion, parts } from './words';
+import { firstLink, isCut, isQuestion, parts } from './words';
 
 const KEY = 'tt-notebook';
 const read = () => {
@@ -306,7 +306,12 @@ export function brief(problem) {
   setKnown(problem.id, known);
   return live(problem, 'brief', {}, ({ text }) => {
     if (state.problems.find((p) => p.id === problem.id)?.title !== problem.title) return; // it got another name meanwhile
-    if (parts(text).length > 1) updateProblem(problem.id, { brief: text.slice(0, 2000) });
+    const found = parts(text);
+    const title = found.find((p) => p.name === 'title')?.text;
+    const rest = text.replace(/^.*TITLE:.*\n?/im, '').trim();
+    // a pasted description has no name yet, only its first words
+    if (found.length > 1)
+      updateProblem(problem.id, { brief: rest.slice(0, 2000), ...(title && isCut(problem.title) && { title: title.slice(0, 120) }) });
     else setKnown(problem.id, { ...known, unclear: true });
   });
 }

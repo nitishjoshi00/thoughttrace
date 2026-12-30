@@ -65,6 +65,7 @@ const PARTS = {
   example: 'EXAMPLE: one tiny case that shows it, in one to three short sentences. Leave this part out if the answer is clear without it.',
   turn: 'YOUR TURN: one short question that takes them one step further.',
   steps: `STEPS: the story of how they got there, in three to five lines with a number in front. Go from note to note and talk to them: "First you counted them. But )( has one of each and is still wrong."`,
+  title: 'TITLE: a short name for it, two to five words.',
   asks: 'ASKS: the situation and what is wanted, in one or two short sentences, so that somebody who has never studied this can picture it.',
   catch: 'CATCH: what makes it tricky, in one short sentence. Do not say how to solve it.',
   case: 'EXAMPLE: one tiny case with real things or numbers, and what should come out of it.'
@@ -157,7 +158,7 @@ YOUR TURN: What would happen to the fish in a lake if ice sank?`,
 
   brief: () => `Somebody who has never studied this opens the page below and wants to know what the problem is. Tell them.
 
-${inParts('asks', 'catch', 'case')}
+${inParts('title', 'asks', 'catch', 'case')}
 
 ${SOUND}
 - At most 80 words together.
@@ -165,7 +166,8 @@ ${SOUND}
 - If there is too little to know what the problem is, answer only with the word UNKNOWN.
 ${ALWAYS}
 
-An answer that is right, for the page "Merge two sorted lists":
+An answer that is right, for a page that begins with "You are given the heads of two sorted linked lists...":
+TITLE: Merge two sorted lists
 ASKS: You have two piles of cards, and each pile is already in order. Make one pile out of them that is in order too.
 CATCH: You could throw them together and sort again, but then all the order you already had is wasted.
 EXAMPLE: 1, 4, 6 and 2, 3 become 1, 2, 3, 4, 6.`,

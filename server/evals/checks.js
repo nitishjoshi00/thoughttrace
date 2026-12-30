@@ -80,6 +80,7 @@ const CASES = [
     page: { ...twoSum, title: 'Longest substring without repeating characters', thoughts: [] },
     good: (a) =>
       (!/^ASKS:[\s\S]*^CATCH:[\s\S]*^EXAMPLE:/m.test(a) && 'a part is missing') ||
+      (!/^TITLE: .{3,60}$/m.test(a) && 'no short name') ||
       (/sliding|window|two pointers|hash/i.test(a) && 'it gave a hint') ||
       (words(a) > 110 && `${words(a)} words`) ||
       true

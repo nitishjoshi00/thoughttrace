@@ -33,7 +33,7 @@ export const isQuestion = (text, type) =>
 export const firstLink = (text) => /https?:\/\/\S+/.exec(text || '')?.[0];
 
 // The AI writes in parts, and each one begins with a label: "ANSWER: ...". See PARTS in server/ai/prompt.js.
-const LABEL = /^[\s*_#]*(ANSWER|EXAMPLE|STEPS|YOUR TURN|ASKS|CATCH)\b[*_]*\s*:[*_]*[ \t]*/gim;
+const LABEL = /^[\s*_#]*(TITLE|ANSWER|EXAMPLE|STEPS|YOUR TURN|ASKS|CATCH)\b[*_]*\s*:[*_]*[ \t]*/gim;
 export function parts(text) {
   const all = [...(text || '').matchAll(LABEL)];
   if (!all.length) return [];
@@ -43,7 +43,11 @@ export function parts(text) {
     ...all.map((m, i) => ({ name: m[1].toLowerCase().replace(' ', '-'), text: text.slice(m.index + m[0].length, all[i + 1]?.index).trim() }))
   ].filter((p) => p.text);
 }
+/** The one sentence that says what a problem asks. */
+export const asks = (brief) => parts(brief).find((p) => p.name === 'asks')?.text;
 export const plain = (text) => (text || '').replace(LABEL, '\n').trim();
+
+export const isCut = (title) => title.endsWith('...');
 
 /** What somebody typed or pasted becomes a page: a link gives it a name, and a long text gets a short title and is kept as the description. */
 export function fromText(text) {

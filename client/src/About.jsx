@@ -8,13 +8,15 @@ import Working from './Working';
 
 /** What a problem asks, what makes it tricky, and one small case. The AI writes it, in words that anybody knows. */
 export function Easy({ text }) {
-  return parts(text).map(({ name, text: words }) => (
-    <p key={name} className={`easy ${name}`}>
-      {name === 'catch' && <b>What makes it tricky </b>}
-      {name === 'example' && <b>For example </b>}
-      {words}
-    </p>
-  ));
+  return parts(text)
+    .filter((p) => p.name !== 'title')
+    .map(({ name, text: words }) => (
+      <p key={name} className={`easy ${name}`}>
+        {name === 'catch' && <b>What makes it tricky </b>}
+        {name === 'example' && <b>For example </b>}
+        {words}
+      </p>
+    ));
 }
 
 /** The card behind the title: what the problem is, in easy words, how it was described, and where to read more. */

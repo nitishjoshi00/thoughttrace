@@ -1,10 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { shared } from '../api';
-import { addThought, editThought, NEW, remind, removeProblem, removeThought, review, share, shareLink, toast, updateProblem } from '../notebook';
+import {
+  addThought,
+  brief,
+  editThought,
+  NEW,
+  remind,
+  removeProblem,
+  removeThought,
+  review,
+  share,
+  shareLink,
+  toast,
+  updateProblem
+} from '../notebook';
 import { EXAMPLES } from '../examples';
 import { TOPICS, typeOf, TYPES } from '../types';
-import { asMarkdown, dueIn, fromText, kindOf, KINDS, parts } from '../words';
+import { asks, asMarkdown, dueIn, fromText, isCut, kindOf, KINDS } from '../words';
 import About from '../About';
 import Add from '../Add';
 import Ask from '../Ask';
@@ -169,8 +182,16 @@ function Page({ book, problem }) {
       ...(problem.brief && !problem.statement && { brief: '' }) // it explained the old name
     });
   };
-  const asks = parts(problem.brief)[0]?.text;
+  const live = book.live[`${problem.id}/brief`];
+  const sentence = asks(live?.text || problem.brief);
   const known = book.known[problem.id];
+
+  // A pasted description gets a name and an explanation at once, without a click.
+  useEffect(() => {
+    if (mine && isCut(problem.title) && !problem.brief) brief(problem);
+    // only when the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!playing) return;
@@ -196,11 +217,11 @@ function Page({ book, problem }) {
           )}
         </h1>
         <Facts problem={problem} mine={mine} set={set} />
-        {(asks || (problem.title !== NEW && !known?.task && !known?.none)) && (
+        {(sentence || (problem.title !== NEW && !known?.task && !known?.none)) && (
           <p className="asks">
-            {asks}{' '}
+            {sentence}{' '}
             <button type="button" className="link" aria-haspopup="dialog" onClick={() => setAbout('read')}>
-              {asks ? 'More about the problem' : 'What is this problem about?'}
+              {sentence ? 'More about the problem' : 'What is this problem about?'}
             </button>
           </p>
         )}
