@@ -387,11 +387,14 @@ const turns = (pairs) =>
   ]);
 
 const thought = (t, i) => `${i + 1}. ${t.kind && t.kind !== 'idea' ? `[${t.kind}] ` : ''}${t.text}`;
+// The card also says what is tricky. That line stays away from the AI: once it said "remember where each letter was", and from then on
+// the AI told everybody to use a map, although their own way worked.
+const facts = (brief) => brief.replace(/^\W*CATCH:[\s\S]*?(?=^\W*[A-Z ]+:|$(?![\s\S]))/m, '').trim();
 const page = (input, t) =>
   [
     `The page: ${input.title} (${t.name}, ${input.difficulty}, ${input.topic})`,
     input.statement && `<task>\n${input.statement}\n</task>`,
-    input.brief && `The problem in short:\n${input.brief}`,
+    input.brief && `The problem in short:\n${facts(input.brief)}`,
     `<notes>\n${input.thoughts.map(thought).join('\n') || 'none yet'}\n</notes>`,
     input.solution && `${t.result}:\n<result>\n${input.solution}\n</result>`,
     input.cost && `${t.cost}: ${input.cost}`,

@@ -272,8 +272,14 @@ test('the problem in easy words needs no notes, is kept, and goes along with the
   assert.equal((await call('POST', '/ai/brief', { ...twoSum, thoughts: [] })).status, 200);
   assert.equal((await call('PATCH', `/problems/${id}`, { brief: 'ASKS: two numbers' })).status, 204);
   assert.equal((await call('GET', '/problems')).body.find((p) => p.id === id).brief, 'ASKS: two numbers');
-  await call('POST', '/ai/ask', { ...twoSum, thoughts: [], brief: 'ASKS: two numbers', question: 'q' });
-  assert.match(asked.map((m) => m.content).join(), /The problem in short:\nASKS: two numbers/);
+  await call('POST', '/ai/ask', { ...twoSum, thoughts: [], brief: 'ASKS: two numbers\nCATCH: you must use a map\nEXAMPLE: 2 and 7', question: 'q' });
+  assert.match(
+    asked.map((m) => m.content).join(),
+    /The problem in short:\nASKS: two numbers\nEXAMPLE: 2 and 7/,
+    'the tricky part could be a hint, so the AI does not get it'
+  );
+  await call('POST', '/ai/ask', { ...twoSum, thoughts: [], brief: 'ASKS: two numbers\nCATCH: you must use a map', question: 'q' });
+  assert.match(asked.map((m) => m.content).join(), /The problem in short:\nASKS: two numbers\n\n/);
 });
 
 test('it recognises a problem by its name, asks for no notes, and works on each name only once', async () => {

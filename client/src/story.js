@@ -256,6 +256,19 @@ setKnown(problem.id, parts(task).length > 1
       'I would copy texts that belong to somebody else, and it breaks when that site changes. The name is in the link, and the model knows the well-known problems. The person has the last word.'
   },
   {
+    title: 'We gave the AI a wrong hint ourselves',
+    what: 'On a page about the longest piece without a double letter, a set was enough, and that was the plan. The AI kept saying "you need a map". Better instructions did not help, and more time to think did not help either.',
+    fix: 'The card behind the title had a line about what is tricky, written by the AI itself on the first day. It said "remember where each letter was", and it went along with every question. So the AI believed its own old hint. Now that line stays on the card and is never sent.',
+    file: 'server/ai/prompt.js',
+    code: `// The card also says what is tricky.
+// That line stays away from the AI.
+const facts = (brief) =>
+  brief.replace(/^CATCH:.*$/m, '').trim();`,
+    ask: 'How do you find a mistake like that?',
+    answer:
+      'I stop changing the instructions and read exactly what was sent, word by word. A model has no opinion of its own. If it insists on something strange, it is usually written somewhere in the input.'
+  },
+  {
     title: 'It praised a wrong answer',
     what: 'For a test, two pages were filled the way people really write: short, with spelling mistakes, and with one wrong answer in the interview. The interviewer said "Good point", asked the same thing again, and at the end recommended tools that nobody had mentioned.',
     fix: 'There are three kinds of answers now: right, wrong, and not an answer to the question. The instructions show how to react to each, a wrong one is never praised, and the next question is always a new one. The marks end with a sentence that you could really say.',
