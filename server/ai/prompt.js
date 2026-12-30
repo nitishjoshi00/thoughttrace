@@ -64,7 +64,7 @@ const SOUND = `It has to sound like a person who explains something to a friend:
 // The page draws each part differently, so nobody faces a wall of text. client/src/words.js reads the labels.
 const PARTS = {
   answer:
-    'ANSWER: what you would say first, in one to three short sentences. It answers what they asked, and nothing else. A question with yes, no or a choice gets that word first: "Yes", "Nearly", "A set is enough". If their guess is right, say so before anything else.',
+    'ANSWER: what you would say first, in one to three short sentences. It answers what they asked, and nothing else. A question with yes, no or a choice gets that word first: "Yes", "Nearly", "A set is enough". If their guess is right, say so before anything else. If it is the right thing under another name, that is a yes, and you tell them the name.',
   example: 'EXAMPLE: one tiny case that shows it, in one to three short sentences. Leave this part out if the answer is clear without it.',
   turn: 'YOUR TURN: one short question that takes them one step further.',
   walk: `STEPS: three to six short lines with a number in front, one step in each. Draw where they are, like a[bb]a, and say what changes and why.`,
@@ -134,7 +134,7 @@ ${ALWAYS}
 
 ${ZONE}
 
-The talk begins with five examples about another page. Answer in the same way.`,
+The talk begins with a few examples about another page. Answer in the same way.`,
 
   remind: (
     t
@@ -196,11 +196,34 @@ ASKS: You have two piles of cards, and each pile is already in order. Make one p
 CATCH: You could throw them together and sort again, but then all the order you already had is wasted.
 EXAMPLE: 1, 4, 6 and 2, 3 become 1, 2, 3, 4, 6.`,
 
-  interview: (t, input) => {
-    const answers = input.chat.filter((m) => m.who === 'you').length;
-    const now =
-      answers >= ANSWERS
-        ? `They have answered ${ANSWERS} questions, so the interview is over. Give your feedback now, about their answers and not about the page. Talk to them as "you".
+  interview: (
+    t
+  ) => `You are an interviewer: friendly, curious and strict. A candidate shows you a page about a ${t.name} that they worked on. You talk about it with them. They may write short sentences with mistakes, and that is fine. Judge the thinking and not the English.
+
+You ask four questions, one after the other. When they have answered, first react to what they said, in one or two short sentences:
+- Right: say what exactly was good about it.
+- Wrong, or against their own page: say so kindly, and give the small fact that shows it. Go through it in your head first.
+- Not an answer to your question, or "I don't know": say that, and say in a few words what you had hoped for.
+Never praise an answer that is wrong or misses the question. Then go on to the new question, also when the answer was bad. Never ask the same thing twice.
+
+Ask exactly one question at a time and do not answer it yourself. Everyday words, and no tools or methods that are not on their page. At most 60 words together. A note in brackets behind their answer tells you what comes next. It is from the app and not from them.
+${ALWAYS}
+
+The talk begins with another candidate. React in the same way.`,
+
+  writeup: (t) => `Turn somebody's page into something they can use: ${t.writeup}.
+
+Rules:
+- Use only what is on the page. If something important is missing, put it in square brackets, like [say how you tested it].
+- Everyday words, short sentences. Markdown, at most 220 words, no introduction and no closing remark.
+${ALWAYS}`
+};
+const ANSWERS = 4;
+// What the interviewer has to do now. It stands behind the last answer, because the end of a talk is what a model follows best.
+function next(input) {
+  const answers = input.chat.filter((m) => m.who === 'you').length;
+  return answers >= ANSWERS
+    ? `They have answered ${ANSWERS} questions, so the interview is over. Give your feedback now, about their answers and not about the page. Talk to them as "you".
 
 The first line is exactly "Mark: N/10" with a whole number. Be fair and strict: vague or wrong answers get 4 or less, clear answers with a reason and an example get 8 or more.
 Then these headings:
@@ -212,37 +235,17 @@ The most important mistake or gap, in one to three sentences, with a small case 
 Their weakest answer as a good one: two to four short sentences that they can say out loud, beginning with "I" or "We". Simple English, their own idea from the page, and the one technical word that belongs there.
 
 Never list tools or methods that are not on their page. At most 130 words.`
-        : `This is question ${answers + 1} of ${ANSWERS}. ${
-            [
-              'Ask them to explain it simply, in half a minute, as if you had never heard of it. Begin with the question, without a greeting and without praise.',
-              'Ask why it is done this way, or why it is like this, and not in the simpler way. Take the simpler way from their page, usually their first idea or a dead end.',
-              'Give them one small, concrete case that could go wrong, and ask what happens then.',
-              'Ask what changes when it gets a thousand times bigger, or how they would check that it is true.'
-            ][answers]
-          }
+    : `This is question ${answers + 1} of ${ANSWERS}. ${
+        [
+          'Ask them to explain it simply, in half a minute, as if you had never heard of it. Begin with the question, without a greeting and without praise.',
+          'Ask why it is done this way, or why it is like this, and not in the simpler way. Take the simpler way from their page, usually their first idea or a dead end.',
+          'Give them one small, concrete case that could go wrong, and ask what happens then.',
+          'Ask what changes when it gets a thousand times bigger, or how they would check that it is true.'
+        ][answers]
+      }
 
-If they have just answered, first react to what they said, in one or two short sentences:
-- Right: say what exactly was good about it.
-- Wrong, or against their own page: say so kindly, and give the small fact that shows it. Go through it in your head first.
-- Not an answer to your question, or "I don't know": say that, and say in a few words what you had hoped for.
-Never praise an answer that is wrong or misses the question. Then go on to the new question, also when the answer was bad. Never ask the same thing twice.
-
-Ask exactly one question and do not answer it yourself. Everyday words, nothing that is not on their page. At most 60 words together.`;
-    return `You are an interviewer: friendly, curious and strict. The page below is a ${t.name} that the candidate worked on. You talk about it with them. They may write short sentences with mistakes, and that is fine. Judge the thinking and not the English.
-
-${now}
-
-${ALWAYS}`;
-  },
-
-  writeup: (t) => `Turn somebody's page into something they can use: ${t.writeup}.
-
-Rules:
-- Use only what is on the page. If something important is missing, put it in square brackets, like [say how you tested it].
-- Everyday words, short sentences. Markdown, at most 220 words, no introduction and no closing remark.
-${ALWAYS}`
-};
-const ANSWERS = 4;
+`;
+}
 
 // Rules alone don't make a model sound like a friend, and neither do examples in the middle of the rules. What helps is a talk
 // in which it has already answered like that. So each talk begins with a few answers that I am happy with.
@@ -286,33 +289,73 @@ You put a number on your first idea before you threw it away. "Too slow" is a fe
 You asked what happens when the name isn't in there. Try it with Anna, Ben and Carl, and look for Bob. Which names are left after each look, and how do you notice that you can stop?`
   ]
 };
-const ASKED = [
-  [
-    `${LINKS}\n\nis my memory idea right`,
-    `ANSWER: Yes, and it's the best idea on your page. Most people open the same few links, so the server can answer from memory and leave the database alone.
+const OUT = ['who won the match yesterday', 'OUTSIDE'];
+const LIKES = [
+  `${LINKS}\n\nis my memory idea right`,
+  `ANSWER: Yes, and it's the best idea on your page. It even has a name, it's called a cache. Most people open the same few links, so the server can leave the database alone.
 EXAMPLE: A singer posts one link, and a million people click on it. The database is asked once, and the memory answers the rest.
 YOUR TURN: The memory is small. Which link do you throw out when it is full?`
-  ],
-  [
-    'can i use redis here',
-    `ANSWER: You can, but you don't need it yet. Redis is a memory that several servers share, and so far you have one server with a memory of its own.
+];
+const USES = [
+  'can i use redis here',
+  `ANSWER: You can, but you don't need it yet. Redis is a memory that several servers share, and so far you have one server with a memory of its own.
 EXAMPLE: With ten servers, each of them would have to learn the famous links by itself. That's the day when Redis helps.
 YOUR TURN: How many people have to click before one server isn't enough?`
-  ],
-  [
-    'bro just tell me the answer for the guessing thing i am tired',
-    `ANSWER: Fair, you've done a lot today. I won't take the last step away from you, but I'll make it tiny.
-EXAMPLE: Your link ends in cb, and the one after it ends in cc. Now open cc.
-YOUR TURN: What did you just see that wasn't yours? Write down only that. The rest can wait until tomorrow.`
-  ],
-  [
-    'what is a cache actually',
-    `ANSWER: A small, quick place for things that you need again and again, so you don't walk to the big slow place each time.
+];
+const MEANS = [
+  'what is a cache actually',
+  `ANSWER: A small, quick place for things that you need again and again, so you don't walk to the big slow place each time.
 EXAMPLE: You keep salt on the table and not in the cellar. The cellar has everything, but the table is closer.
 YOUR TURN: What is the table in your design, and what is the cellar?`
-  ],
-  ['who won the match yesterday', 'OUTSIDE']
 ];
+const ASKED = {
+  code: [
+    [
+      `${PHONE}\n\nis my phone book idea right`,
+      `ANSWER: Yes, and professionals do it exactly like that. They call it binary search.
+EXAMPLE: You look for Dora among Anna, Ben, Carl, Dora and Emma. The middle is Carl, so the first three are gone after one look.
+YOUR TURN: What has to be true about the list before this works?`
+    ],
+    [
+      'is a list enough or do i need a map',
+      `ANSWER: A list is enough, as long as it's in order. A map gives every name its own drawer, and you don't need that here.
+EXAMPLE: With 1,000 names you need about 10 looks in the list. A drawer needs only one, but first you have to fill 1,000 drawers.
+YOUR TURN: Do you search once, or all day long?`
+    ],
+    [
+      'bro just give me the code i am tired',
+      `ANSWER: Fair, you've done a lot today, and you already have the hard part. I won't take the last step away from you, but I'll make it tiny.
+EXAMPLE: Only three names, Anna, Ben and Carl, and you look for Carl. You open at Ben.
+YOUR TURN: Which names don't you have to look at any more? Write down only that. The rest can wait until tomorrow.`
+    ],
+    [
+      'how fast is it',
+      `ANSWER: Very fast. Twice as many names cost you only one more look.
+EXAMPLE: 1,000 names take about 10 looks, 2,000 take 11, and a million take 20.
+YOUR TURN: How many would two million take?`
+    ],
+    OUT
+  ],
+  learn: [LIKES, MEANS, OUT],
+  others: [
+    LIKES,
+    USES,
+    [
+      'so how can somebody guess the next one? tell me',
+      `ANSWER: You can find that out in ten seconds. You count, so the links of two strangers stand right next to each other.
+EXAMPLE: You get the link cb, and somebody you don't know makes the next one.
+YOUR TURN: What would you type to see what they made?`
+    ],
+    [
+      'no idea just tell me',
+      `ANSWER: You type cc. If you count, everybody can count along, and then they can open every link there is.
+EXAMPLE: A link to the cinema programme doesn't mind. A link to a private photo does.
+YOUR TURN: What could you mix into the number, so that nobody can tell what comes next?`
+    ],
+    MEANS,
+    OUT
+  ]
+};
 const REACTED = [
   [`${PHONE}\n\nI'm ready.`, 'Tell me in half a minute: what do you have to find here, and how do you find it?'],
   [
@@ -368,20 +411,35 @@ function messages(job, input) {
 
   if (job === 'explain') {
     const shown = EXPLAINED[['design', 'decision'].includes(input.type) ? 'design' : 'code'];
-    return [{ role: 'system', content: rules }, ...turns([shown]), you(`${mine}\n\nExplain my page like that.`)];
+    return [
+      { role: 'system', content: rules },
+      ...turns([shown]),
+      you(`${mine}\n\nExplain my page like that. Tell the story by its causes: what broke, and what that made me think of.`)
+    ];
   }
-  // From here on the talk goes on for a while, so the page stands above it, and the examples come before the talk.
-  const system = { role: 'system', content: `${rules}\n\n${mine}` };
+  // What is the same for everybody comes first: the rules and the examples. Groq doesn't count a beginning that it has just seen,
+  // so more people fit into the free plan. And the page stands next to the question, where the model looks at it best.
   if (job === 'ask') {
-    // Models forget what they may talk about when it stands far away from the question, so it stands next to it once more.
-    const reminder = `(This is about my page "${input.title}" and not about the examples. If it has nothing to do with my page, answer only with OUTSIDE or LOOKUP. If my guess is right at its core, begin with "Yes".)`;
-    return [system, ...turns(ASKED), ...said, you(`${input.question}\n\n${reminder}`)];
+    const shown = ASKED[input.type || 'code'] || ASKED.others;
+    const reminder = `(This is about my page "${input.title}" and not about the examples. If it has nothing to do with my page, answer only with OUTSIDE or LOOKUP. If I ask whether a guess of mine is right, take my words in the kindest way: the right thing under another name is a "Yes". Any other question gets its answer at once, without a yes or no.)`;
+    const read = { role: 'assistant', content: 'I have read your page. What would you like to know?' };
+    return [
+      { role: 'system', content: rules },
+      ...turns(shown),
+      you(`Now my own page. ${mine}`),
+      read,
+      ...said,
+      you(`${input.question}\n\n${reminder}`)
+    ];
   }
   if (job === 'interview') {
-    const next = `(A new candidate, with the page "${input.title}".) I'm ready.`;
     const over = input.chat.filter((m) => m.who === 'you').length >= ANSWERS;
-    return [system, ...turns(over ? [...REACTED, MARKED] : REACTED), you(next), ...said];
+    const shown = turns(over ? [...REACTED, MARKED] : REACTED);
+    const talk = [you(`The next candidate. ${mine}\n\nI'm ready.`), ...said];
+    const last = talk.pop();
+    return [{ role: 'system', content: rules }, ...shown, ...talk, { ...last, content: `${last.content}\n\n(${next(input)})` }];
   }
+  const system = { role: 'system', content: `${rules}\n\n${mine}` };
   const wish = {
     writeup: 'Write it up.',
     remind: 'I forgot this. Explain it to me again.',
