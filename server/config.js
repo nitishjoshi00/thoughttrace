@@ -11,7 +11,7 @@ const providers = [
     baseURL: 'https://api.groq.com/openai/v1',
     key: process.env.GROQ_API_KEY,
     models: [
-      { model: 'openai/gpt-oss-120b', extra: { reasoning_effort: 'low', include_reasoning: false } },
+      { model: 'openai/gpt-oss-120b', extra: { reasoning_effort: 'medium', include_reasoning: false } },
       { model: 'qwen/qwen3.8-27b', extra: { reasoning_effort: 'none' } },
       { model: 'openai/gpt-oss-20b', extra: { reasoning_effort: 'low', include_reasoning: false } }
     ],

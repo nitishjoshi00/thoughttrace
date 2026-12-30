@@ -93,6 +93,8 @@ const NEXT = [
         'Finding pages by meaning',
         'Today it counts shared words. Embeddings would see that "the complement" and "what I still need" are the same idea.'
       ],
+      ['Subjects', 'Pages belong to a course with an exam date, and the days on which they come back are planned backwards from it.'],
+      ['Photos and drawings', "Maths and biology don't fit into lines of text. A photo of the paper notebook would."],
       ['A button in the code editor', 'The best moment to write a thought down is in the editor, not in another tab.']
     ]
   ],
@@ -145,8 +147,8 @@ export default function Product() {
         <section>
           <h2>Why anybody needs it</h2>
           <p>
-            Writing code got cheap. An AI does it in seconds, and it also solves the puzzles that interviews used to ask. What stayed expensive is
-            knowing why something is right, noticing when it isn't, and explaining both to other people.
+            Answers got cheap. An AI writes the code in seconds, and the homework too. What stayed expensive is knowing why something is right,
+            noticing when it isn't, and still knowing it a month later.
           </p>
           <p>That part happens in the head and is gone the next day. This app keeps it.</p>
         </section>
@@ -170,6 +172,31 @@ export default function Product() {
           </p>
         </section>
       </div>
+
+      <section>
+        <h2>The bigger idea: a friend for every subject</h2>
+        <p className="lead">
+          I built it for code first. But a student who half understands photosynthesis has the same mess in the head as I have in front of a bug. So
+          the first kind of page is now simply something to learn, and the rest could grow into a place where students learn anything.
+        </p>
+        <div className="why">
+          <section>
+            <h3>It helps to clean up</h3>
+            <p>Thoughts come half right and in the wrong order. You write them down anyway, and your friend helps to sort them.</p>
+          </section>
+          <section>
+            <h3>It knows where you are stuck</h3>
+            <p>A course starts at chapter one for everybody. This starts at your last note, because that is the place where you got lost.</p>
+          </section>
+          <section>
+            <h3>It was there when you understood it</h3>
+            <p>
+              You forget things, and you know that you once knew them. Your friend explains them again with your own words and examples, because those
+              worked for you before.
+            </p>
+          </section>
+        </div>
+      </section>
 
       <section>
         <h2>What a month would cost</h2>
@@ -224,6 +251,10 @@ export default function Product() {
         <section>
           <h2>What could go wrong</h2>
           <p>People like the idea of writing things down more than writing things down. That is why you can talk, and why one line is enough.</p>
+          <p>
+            If it explains something wrong to a student, that is worse than no answer. So it has to say when it isn't sure, and I have to keep testing
+            that.
+          </p>
           <p>And a company won't put its secrets into the notebook of a stranger. The last step above is there for a reason.</p>
         </section>
         <section>

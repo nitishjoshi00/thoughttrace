@@ -64,7 +64,7 @@ function createAi(providers, makeClient = (p) => new OpenAI({ apiKey: p.key, bas
         const m = source.models[i];
         if (m.skipUntil <= Date.now()) {
           try {
-            const answer = await attempt(source, m, messages, { max_tokens: 2000, temperature: 0.4, ...settings });
+            const answer = await attempt(source, m, messages, { max_tokens: 3000, temperature: 0.4, ...settings });
             source.problem = null;
             answering = `${source.name}, ${m.model.split('/').pop()}`;
             return answer;
@@ -118,9 +118,16 @@ async function* pieces(stream, usage) {
     const count = part.usage || part.x_groq?.usage;
     if (count) Object.assign(usage, { read: count.prompt_tokens, wrote: count.completion_tokens });
     const text = part.choices?.[0]?.delta?.content;
-    if (text) yield text;
+    if (text) yield tidy(text);
   }
 }
+
+// Some models like signs that no keyboard has. They look strange in handwriting fonts and break when somebody copies them.
+const tidy = (text) =>
+  text
+    .replace(/[\u2010\u2011]/g, '-')
+    .replace(/\s*[\u2014\u2015]\s*/g, ', ')
+    .replace(/[\u00a0\u202f\u2009]/g, ' ');
 
 // Some models think out loud first, between <think> and </think>. That part is not for the reader.
 async function* answerOnly(words) {

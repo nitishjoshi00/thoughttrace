@@ -17,7 +17,7 @@ const NAMES = { '/how': 'How it works', '/built': 'Behind it', '/product': 'As a
 function titleOf(path, book) {
   const id = path.split('/')[2];
   const name = NAMES[path] || [...book.problems, ...EXAMPLES].find((p) => p.id === id)?.title;
-  return name ? `${name} - ThoughtTrace` : 'ThoughtTrace, a notebook for how you think';
+  return name ? `${name} - ThoughtTrace` : 'ThoughtTrace, a friend who helps you clean up the mess';
 }
 
 function Shell() {

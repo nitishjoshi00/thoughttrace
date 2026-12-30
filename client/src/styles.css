@@ -72,7 +72,7 @@ main { min-width: 0; overflow-x: clip; }
 .lists { flex: 1; min-height: 0; overflow-y: auto; margin-top: 8px; scrollbar-width: thin; }
 .lists h2 { margin: 14px 12px 4px; font-size: 15px; letter-spacing: 0; color: var(--pencil); }
 .lists ul { list-style: none; }
-.lists i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--line); } .lists .kind-bug { background: var(--red); } .lists .kind-design { background: var(--green); } .lists .kind-decision { background: var(--ask); } .lists .kind-review { background: none; box-shadow: inset 0 0 0 2.5px var(--line); }
+.lists i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--line); } .lists .kind-bug { background: var(--red); } .lists .kind-design { background: var(--green); } .lists .kind-decision { background: var(--ask); } .lists .kind-learn { background: var(--mark); box-shadow: inset 0 0 0 1.5px var(--pencil); } .lists .kind-review { background: none; box-shadow: inset 0 0 0 2.5px var(--line); }
 .sidebar .foot { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px 0 12px; border-top: 1px solid var(--pencil); }
 .status { position: relative; }
 .status button { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0; border: 0; background: none; }
@@ -96,6 +96,10 @@ main { min-width: 0; overflow-x: clip; }
 .search li > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search li span { font-size: 15.5px; color: var(--pencil); }
 .search [aria-selected=true] { background: var(--mark); color: var(--on-mark); } .search [aria-selected=true] span { color: inherit; }
+
+/* "Is this the one you mean?" */
+.mean { display: grid; gap: 9px; margin-top: 18px; padding: 18px 20px 20px; border-radius: 5px; background: var(--sheet); box-shadow: inset 5px 0 0 var(--line), 0 12px 24px -18px #0b142c80; animation: up .35s var(--out); } .mean .choose { margin-top: 6px; } .mean p:first-child { font: 400 21px/1.3 var(--hand); }
+.notes > .working { margin-top: 16px; }
 
 /* ---------- the pencil line and the thoughts ---------- */
 .trace { position: relative; margin-top: 22px; }
@@ -292,7 +296,7 @@ label.link { position: relative; display: inline-flex; align-items: center; curs
 @media (max-width: 899px) {
   .chapter, .why, .calc, .road { grid-template-columns: minmax(0, 1fr); } .chapter { padding-left: 0; } .calc .hint { grid-column: auto; } .road li::before { display: none; } .road li { padding: 0 0 0 36px; } .road li::after { top: 3px; }
   .money li { grid-template-columns: minmax(0, 1fr); } .money em { text-align: left; }
-  .stage { grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; min-height: 0; padding: 18px 18px 8px; } .says-what { min-height: 4.8em; } .scene { min-height: 396px; align-content: start; } .scenes { gap: 6px; padding: 16px 18px 0; } .scenes button { font-size: 0; min-height: 34px; align-content: start; } .scenes [aria-selected=true] { font-size: 16px; white-space: nowrap; } .scenes button { min-width: 0; }
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; min-height: 0; padding: 18px 18px 8px; } .says-what { min-height: 4.8em; } .scene { min-height: 396px; align-content: start; } .scenes { gap: 6px; padding: 16px 18px 0; } .scenes button { font-size: 0; min-height: 34px; align-content: start; } .scenes [aria-selected=true] { font-size: 16px; white-space: nowrap; } .scenes button { min-width: 0; } .scenes button:nth-last-child(-n+2) { justify-items: end; }
   .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 8px; } .node { padding: 12px 10px 10px; align-content: start; min-height: 116px; } .node b { font-size: 16.5px; line-height: 1.2; padding: 34px 0 0; } .node span { font-size: 15px; } .node button { left: 3px; right: auto; top: 2px; }
   .node.browser { grid-area: 1 / 1 / 2 / 4; min-height: 0; } .node.server { grid-area: 2 / 1 / 3 / 4; min-height: 0; } .node.db { grid-area: 3 / 1; } .node.ai1 { grid-area: 3 / 2; } .node.ai2 { grid-area: 3 / 3; } .node.server b { padding: 0 0 0 58px; } .node.server span { padding-left: 58px; } .node.server button { top: 10px; }
   .phone { display: inline; }

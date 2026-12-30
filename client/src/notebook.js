@@ -4,6 +4,7 @@
 // so sending the same change twice does no harm.
 import { request, stream } from './api';
 import { askBrowser } from './browserAi';
+import { firstLink, isQuestion } from './words';
 
 const KEY = 'tt-notebook';
 const read = () => {
@@ -29,6 +30,7 @@ let state = {
   server: 'waking', // or: awake, no database, away
   live: {}, // what the AI is writing right now, by page
   tried: {}, // talks on the example pages, which are never saved
+  known: {}, // which problem the AI thinks you mean, until you say yes or no
   toast: null // a short message at the bottom, sometimes with an undo
 };
 const listeners = new Set();
@@ -135,7 +137,7 @@ const putBack = (list, i, item) => [...list.slice(0, i), item, ...list.slice(i)]
 /* ---------- what the pages can do ---------- */
 export const NEW = 'New page';
 
-export function addProblem({ title = NEW, statement = '', type = 'code' } = {}) {
+export function addProblem({ title = NEW, statement = '', type = 'learn' } = {}) {
   const old = title === NEW && state.problems.find((p) => p.title === NEW && !p.thoughts.length && !p.chat && !p.statement);
   if (old) return old.id; // no pile of empty pages
   const problem = {
@@ -206,10 +208,10 @@ export const isDue = (p) => !!p.review_at && new Date(p.review_at) <= new Date()
 
 /* ---------- the AI ---------- */
 const stops = {};
-// One job of the AI: ask, interview, explain or writeup. The page travels with it, so this also works while the database is away.
+// One job of the AI, see server/ai/prompt.js. `place` is where the answer appears. The page travels with it, so this also works while the database is away.
 // It goes on when you leave the page. If no model on the server answers, the browser may have one of its own.
-async function live(problem, job, body, done) {
-  const key = `${problem.id}/${job}`;
+async function live(problem, job, body, done, place = job) {
+  const key = `${problem.id}/${place}`;
   if (state.live[key]?.busy) return;
   const put = (part) => show({ live: { ...state.live, [key]: { ...state.live[key], ...part } } });
   put({ busy: true, since: Date.now(), text: '', error: '', question: body.question });
@@ -264,6 +266,39 @@ export function ask(problem, question) {
     setTalk(problem, 'chat', [...talkOf(state, problem), { who: 'you', text: question }, says(result)]);
   });
 }
+/** For somebody who learned this once and has forgotten it. The answer uses their own notes, and lands in the talk. */
+export const FORGOT = 'I forgot this. Explain it to me again.';
+export function remind(problem) {
+  const done = (result) => setTalk(problem, 'chat', [...talkOf(state, problem), { who: 'you', text: FORGOT }, says(result)]);
+  return live(problem, 'remind', { question: FORGOT }, done, 'ask');
+}
+
+/* Somebody often knows only the name of a problem, or has a link. Then the AI says which one it thinks it is, and they say yes or no. */
+const onlyAName = (p) =>
+  ['learn', 'code'].includes(p.type) &&
+  p.title !== NEW &&
+  !isQuestion(p.title, p.type) &&
+  !p.thoughts.length &&
+  !p.solution &&
+  (!p.statement || p.statement.trim() === firstLink(p.statement));
+const setKnown = (id, known) => show({ known: { ...state.known, [id]: known } });
+export function recognise(problem) {
+  const name = problem.title;
+  if (problem.example || !onlyAName(problem) || state.known[problem.id]?.name === name) return;
+  setKnown(problem.id, { name });
+  live(problem, 'recognise', {}, ({ text }) => {
+    const [title, ...task] = text.split('\n').filter((line) => line.trim());
+    const found = task.length > 0 && !/^\W*unknown/i.test(text);
+    setKnown(problem.id, found ? { name, title: title.replace(/^[#*\s]+|[*\s]+$/g, '').slice(0, 120), task: task.join('\n') } : { name, none: true });
+  });
+}
+export function thatsIt(problem, yes) {
+  const { name, title, task } = state.known[problem.id];
+  setKnown(problem.id, { name });
+  if (yes) updateProblem(problem.id, { type: 'code', title, statement: [task, problem.statement].filter(Boolean).join('\n\n').slice(0, 4000) });
+  if (yes) setKnown(problem.id, { name: title });
+}
+
 /** The next step of the practice interview. Without an answer it begins. */
 export function interview(problem, answer) {
   const talk = [...talkOf(state, problem, 'interview'), ...(answer ? [{ who: 'you', text: answer }] : [])];

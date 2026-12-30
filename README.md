@@ -1,8 +1,8 @@
 # ThoughtTrace
 
-AI writes the code. You still have to explain it.
+A friend who helps you clean up the mess.
 
-A notebook for how you got there. Write down what you think while you solve a problem, hunt a bug, design a system, make a decision or check code that an AI wrote. The AI reads your page and asks good questions. It doesn't do the thinking for you.
+Write your thoughts down as they come, half right and in the wrong order. An AI reads your page and helps when you're stuck, on anything you want to understand: a subject, a coding problem, a bug, a system design, a decision, or code that an AI wrote. If you've forgotten it weeks later, it explains it to you again from your own notes.
 
 **Live:** https://thoughttrace.vercel.app  
 **The idea in a minute:** https://thoughttrace.vercel.app/how  
@@ -13,19 +13,20 @@ The free server sleeps, so the first answer can take a minute. Writing works at 
 
 ## What it does
 
-- Five kinds of pages. The AI helps differently with each of them.
+- Six kinds of pages. The AI helps differently with each of them.
 - Every thought is an idea, a question, a dead end or a "got it". The line between them shows where you got lost.
+- Write only the name of a coding problem, or paste a link to it. It asks "Is this the one you mean?" before you start.
 - **Ask** while you work. The answer arrives word by word, and looks at your older pages if they fit.
 - **Interview**: four questions about your own page, by typing or talking, and then marks out of 10.
 - **In order**: how you got there, what was good, what is missing. Then turn it into an interview answer, a bug report, a design note or a decision record.
-- Pages come back after 1, 3, 7, 16, 35 and 90 days, covered, to see whether you still know them.
+- Pages come back after 1, 3, 7, 16, 35 and 90 days, covered, to see whether you still know them. If it's gone, it explains the page to you again with your own words.
 - Share a page with a link, download everything, delete everything. Works offline.
 
 ## How it's built
 
 ```
 React (Vercel)  ->  Express (Render)  ->  PostgreSQL (Supabase)
- notebook and                         ->  open models (Groq, OpenRouter, Cloudflare or NVIDIA)
+ notebook and                         ->  open models (Groq first, OpenRouter as the backup)
  outbox in the browser
 ```
 
@@ -44,7 +45,7 @@ React (Vercel)  ->  Express (Render)  ->  PostgreSQL (Supabase)
 ```bash
 cd server
 npm test                # the whole API on a PostgreSQL inside Node, no database and no key needed
-npm run evals           # asks a running server nine questions and checks the answers
+npm run evals           # asks a running server twelve questions and checks the answers
 ```
 
 GitHub runs the tests after every push, visits the live site every day with one real question, and checks the quality of the answers once a week. Vercel visits the database every day as well, because GitHub stops scheduled jobs in a repository that has been quiet for 60 days.

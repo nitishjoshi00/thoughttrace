@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Link } from 'react-router-dom';
-import { ask, clearTalk, rate, stopAi, talkOf } from './notebook';
+import { ask, clearTalk, FORGOT, rate, remind, stopAi, talkOf } from './notebook';
 import { typeOf } from './types';
 import Icon from './Icon';
 import Working from './Working';
@@ -32,7 +32,7 @@ export default function Ask({ book, problem }) {
   const type = typeOf(problem);
   const quick = problem.thoughts.length
     ? [...type.quick.slice(0, 3), problem.solution ? type.check : type.quick[3]]
-    : ['How could I start?', type.quick[0]];
+    : type.first || ['How could I start?', type.quick[0]];
   const last = talk.at(-1);
 
   useEffect(() => {
@@ -41,7 +41,8 @@ export default function Ask({ book, problem }) {
 
   const send = (question) => {
     if (!question.trim() || live.busy) return;
-    ask(problem, question.trim());
+    if (question === FORGOT) remind(problem);
+    else ask(problem, question.trim());
     setText('');
   };
   return (
@@ -50,7 +51,11 @@ export default function Ask({ book, problem }) {
         {!talk.length && !live.question && (
           <div className="hello">
             <h2>Stuck? Ask.</h2>
-            <p>The AI reads this page before it answers. It asks good questions and gives hints, but it won't do the thinking for you.</p>
+            <p>
+              {type.id === 'learn'
+                ? 'It reads this page first, then explains what you ask, as simply as it can. At the end you say it back in your own words.'
+                : "It reads this page before it answers. It asks good questions and gives hints, but it won't do the thinking for you."}
+            </p>
           </div>
         )}
         {talk.map((m, i) => (

@@ -56,7 +56,7 @@ function moment(value) {
   return date > new Date() ? new Date() : date;
 }
 
-const TYPES = ['code', 'bug', 'design', 'decision', 'review'];
+const TYPES = ['learn', 'code', 'bug', 'design', 'decision', 'review'];
 function type(value = 'code') {
   if (!TYPES.includes(value)) throw new HttpError(400, `A page is one of these: ${TYPES.join(', ')}`);
   return value;

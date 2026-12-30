@@ -2,6 +2,42 @@
 // Three of them are about this app: the bug, the design and the decision really happened.
 export const EXAMPLES = [
   {
+    id: 'moon',
+    type: 'learn',
+    title: 'Why do we see only one side of the moon?',
+    topic: 'Physics',
+    thoughts: [
+      "it doesn't turn at all, that's why",
+      ['wait, then we would see all of it during one lap', 'dead end', 3],
+      ['walked around a chair and kept looking at it. I turned once myself!', 'aha', 5],
+      ['so it turns exactly once per lap. is that luck?', 'question', 2],
+      ["no! the earth's pull slowed it down until it fitted", 'aha', 9]
+    ],
+    solution:
+      'The moon needs as long to turn once as it needs for one lap around us. So the same half always points at the earth, like somebody who walks around a chair and keeps looking at it.',
+    cost: 'Tides. And the big moons of Jupiter do the same.',
+    reconstruction: `## How your thinking flowed
+You began with the answer that most people would give, that the moon doesn't turn. Then you followed your own idea around one lap and saw that it can't be right. The chair settled it: walking around something while you look at it turns you once. From there you asked whether that could be luck, and found the cause.
+
+## Strengths
+You tried it with your own body instead of only reading about it. That picture will still be there in a year.
+
+## Sharpen this
+You say that the earth's pull slowed the moon down. How can a pull slow down something that turns? Think about what the pull does to the shape of the moon.`,
+    writeup: `**The idea in one sentence:** the moon turns once in exactly the time it needs for one lap around the earth.
+
+**How it works:** the earth pulls the moon a little out of shape. Long ago the moon turned faster, and that pull on the bulge slowed it down until the two times were the same.
+
+**An example:** walk around a chair and keep looking at it. After one lap you have turned once yourself.
+
+**Test yourself**
+1. What would we see if the moon didn't turn at all?
+2. Is the far side always dark?
+3. Which other moons do this?
+
+Answers: all of it, in the course of one lap. No, it gets as much sun as our side. The big moons of Jupiter, for example.`
+  },
+  {
     id: 'empty-site',
     type: 'bug',
     title: 'Why is my own site empty?',

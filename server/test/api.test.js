@@ -61,7 +61,7 @@ before(async () => {
   server = createApp({
     db: createDb(pool),
     ai: { state: () => ({ ready: true }), check: async () => ({}), open: (talk) => ((asked = talk), ai.open(talk)) },
-    aiPerHour: 24
+    aiPerHour: 30
   }).listen(0);
   await new Promise((ok) => server.once('listening', ok));
   url = `http://127.0.0.1:${server.address().port}`;
@@ -237,12 +237,26 @@ test('the practice interview: one question at a time, and marks after the fourth
 
 test('every kind of page has its own way of helping', async () => {
   const seen = new Set();
-  for (const type of ['code', 'bug', 'design', 'decision', 'review']) {
+  for (const type of ['learn', 'code', 'bug', 'design', 'decision', 'review']) {
     assert.equal((await call('POST', '/ai/writeup', { ...twoSum, type, thoughts: [note('x')] })).status, 200);
     seen.add(asked[0].content.split('Rules:')[0]);
   }
-  assert.equal(seen.size, 5);
+  assert.equal(seen.size, 6);
   assert.equal((await call('POST', '/ai/ask', { ...twoSum, type: 'poem', thoughts: [], question: 'q' })).status, 400);
+});
+
+test('it recognises a problem by its name, asks for no notes, and works on each name only once', async () => {
+  let worked = 0;
+  const before = ai.open;
+  ai.open = async (talk) => (worked++, before(talk));
+  const name = (visitor) => call('POST', '/ai/recognise', { title: 'House Robber', difficulty: 'Medium', topic: 'No topic', thoughts: [] }, visitor);
+  assert.equal((await name(me)).status, 200);
+  assert.match(asked[0].content, /The page: House Robber/);
+  await new Promise((ok) => setTimeout(ok, 50));
+  await name(other);
+  assert.equal(worked, 1);
+  ai.open = before;
+  assert.equal((await call('POST', '/ai/remind', { ...twoSum, thoughts: [note('a map')] })).body, 'I forgot this. Explain it to me again. after 0');
 });
 
 test('an example page is answered by the model only once', async () => {
@@ -372,11 +386,11 @@ test('providers fail in different ways, and the next one answers', async () => {
     [
       source('Refused', { a: fail(403, 'bad key'), b: ['never asked'] }),
       source('Busy', { c: fail(429, 'too many'), d: [] }),
-      source('Good', { e: ['<thi', 'nk>hm, 5?', '</think>', '\n', 'hel', 'lo'] })
+      source('Good', { e: ['<thi', 'nk>hm, 5?', '</think>', '\n', 'hel', 'lo i\u2011c \u2014 ok'] })
     ],
     make
   );
-  assert.equal(await all(await ai.open([])), 'e: hello');
+  assert.equal(await all(await ai.open([])), 'e: hello i-c, ok');
   assert.deepEqual(calls, ['a', 'c', 'd', 'e'], 'a refused key means that its other models are not tried');
   assert.deepEqual(ai.state(), { ready: true, answering: 'Good, e', failing: { Refused: '403', Busy: 'an empty answer' } });
   calls.length = 0;
@@ -445,7 +459,7 @@ test('the AI has its own limit, says so when it is down, and never passes off ha
   });
   await assert.rejects(call('POST', '/ai/ask', question), 'the browser has to notice');
   let last;
-  for (let i = 0; i < 24; i++) last = await call('POST', '/ai/ask', question).catch(() => null);
+  for (let i = 0; i < 30; i++) last = await call('POST', '/ai/ask', question).catch(() => null);
   assert.equal(last.status, 429);
   assert.equal((await call('GET', '/problems')).status, 200, 'the rest keeps working');
 });

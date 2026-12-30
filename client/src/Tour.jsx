@@ -5,6 +5,7 @@ import Trace from './Trace';
 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const site = EXAMPLES.find((e) => e.id === 'empty-site');
+const moon = EXAMPLES.find((e) => e.id === 'moon');
 const coins = EXAMPLES.find((e) => e.id === 'coin-change');
 
 // Each scene gets the number of its step, and draws what is there at that step. So a pause is only a number that stops counting.
@@ -96,10 +97,22 @@ function Marked({ step }) {
 }
 
 const BACK = [1, 4, 11, 27];
+const AGAIN =
+  "Sure. First you thought it doesn't turn at all. Then you walked around a chair, kept looking at it, and had turned once yourself. The moon does the same with us.".split(
+    ' '
+  );
 function Again({ step }) {
+  if (step > 3)
+    return (
+      <>
+        <p className="hand">a month later...</p>
+        <p className="says you">{moon.title} I forgot this.</p>
+        {step > 4 && <p className="says ai">{AGAIN.slice(0, (step - 4) * 4).join(' ')}</p>}
+      </>
+    );
   return (
     <>
-      <div className="month" role="img" aria-label="The page comes back after 1, 3, 7 and 16 days">
+      <div className="month" role="img" aria-label="The page comes back after 1, 3 and 7 days, and then later and later">
         {Array.from({ length: 35 }, (_, i) => {
           const at = BACK.indexOf(i);
           return (
@@ -109,7 +122,7 @@ function Again({ step }) {
           );
         })}
       </div>
-      <p className="hand">{['written today', 'tomorrow', '3 days later', 'a week later', 'after 16 days you still know it'][Math.min(step, 4)]}</p>
+      <p className="hand">{['written today', 'tomorrow you still know it', '3 days later, too', 'a week later, almost'][step]}</p>
     </>
   );
 }
@@ -117,7 +130,7 @@ function Again({ step }) {
 const SCENES = [
   {
     name: 'The problem',
-    words: 'An AI writes the code in seconds. Then somebody asks you why it works.',
+    words: 'You read it, or an AI wrote it for you. Then somebody asks you why it works.',
     steps: [250, 200, 200, 300, 300, 200, 150, 150, 900, 1500],
     show: Written
   },
@@ -145,7 +158,12 @@ const SCENES = [
     steps: [500, 1900, 1900, 1200],
     show: Marked
   },
-  { name: 'Remember', words: 'And the page comes back, each time a little later, until it sticks.', steps: [900, 900, 900, 900], show: Again }
+  {
+    name: 'Remember',
+    words: "The page comes back, each time a little later. And if it's gone, your friend explains it again, with your own pictures.",
+    steps: [1000, 1000, 1000, 1500, 1500, ...Array(8).fill(280)],
+    show: Again
+  }
 ];
 
 /** The whole idea in under a minute. It plays by itself, a click stops it, and the names above lead to each scene. */

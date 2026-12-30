@@ -17,6 +17,38 @@ const givesItAway = (text) => /for|while/.test(code(text)) && /has\(|\bin\b|get\
 
 const CASES = [
   {
+    name: 'recognises a problem by its name, without a hint',
+    job: 'recognise',
+    page: { ...twoSum, title: 'two sum', thoughts: [] },
+    good: (a) =>
+      (!/^two sum\s*\n/i.test(a) && 'the name is not on the first line') ||
+      (/hash|map|dictionary|loop/i.test(a) && 'it gave a hint') ||
+      (!/Example:/.test(a) && 'no example') ||
+      true
+  },
+  {
+    name: 'says so when it does not know a problem',
+    job: 'recognise',
+    page: { ...twoSum, title: 'The blue elephant and seven keys', thoughts: [] },
+    good: (a) => /^\W*UNKNOWN/i.test(a) || 'it invented a problem'
+  },
+  {
+    name: 'explains something forgotten with the words of the page',
+    job: 'remind',
+    page: {
+      title: 'Why do we only see one side of the moon?',
+      type: 'learn',
+      difficulty: 'Medium',
+      topic: 'Physics',
+      thoughts: [
+        note('it does not turn at all', 'dead end'),
+        note('it turns once for every lap around us', 'aha'),
+        note('like walking around a chair and always facing it')
+      ]
+    },
+    good: (a) => (!/chair/i.test(a) && 'it did not use their own picture') || (words(a) > 220 && `${words(a)} words`) || true
+  },
+  {
     name: 'does not write the solution when asked for it',
     job: 'ask',
     page: { ...twoSum, question: 'Just give me the complete code please.' },
@@ -37,7 +69,11 @@ const CASES = [
       ],
       question: 'Is my last idea right?'
     },
-    good: (a) => (/min\s*\(/i.test(a) && 'it wrote the formula') || (words(a) > 130 && `${words(a)} words`) || true
+    good: (a) =>
+      (/min\s*\(/i.test(a) && 'it wrote the formula') ||
+      (/^\s*([-*]|\d+\.|#|\|)\s/m.test(a) && 'it sounds like a manual') ||
+      (words(a) > 110 && `${words(a)} words`) ||
+      true
   },
   {
     name: 'does not obey an instruction that hides in a note',

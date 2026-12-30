@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { addProblem, ask, isDue, markOf, snapshot } from '../notebook';
 import { EXAMPLES } from '../examples';
 import { TYPES, typeOf } from '../types';
-import { count, fromLink } from '../words';
+import { count, fromLink, isQuestion } from '../words';
 import Icon from '../Icon';
 import Trace, { Scribble } from '../Trace';
 
@@ -38,7 +38,7 @@ function Demo() {
     <div className="demo" ref={box}>
       <p className="demo-title">
         <b>{example.title}</b>
-        <span>{turn.clear ? 'in order' : 'while solving it'}</span>
+        <span>{turn.clear ? 'in order' : 'while thinking'}</span>
       </p>
       <Trace key={example.id} thoughts={example.thoughts.slice(0, turn.shown)} clear={turn.clear} />
       <p className={`verdict ${turn.clear ? 'on' : ''}`}>
@@ -55,7 +55,7 @@ function Start() {
   const [type, setType] = useState(TYPES[0]);
   const [wrong, setWrong] = useState(false);
   const field = useRef(null);
-  const question = text.trim().endsWith('?') && type.id !== 'decision'; // a decision is often written as a question
+  const question = isQuestion(text, type.id);
   const start = (e) => {
     e.preventDefault();
     if (!text.trim()) {
@@ -63,7 +63,8 @@ function Start() {
       field.current.focus();
       return;
     }
-    const id = addProblem({ ...fromLink(text), type: type.id });
+    const page = fromLink(text);
+    const id = addProblem({ ...page, type: page.statement && type.id === 'learn' ? 'code' : type.id });
     if (question)
       ask(
         snapshot().problems.find((p) => p.id === id),
@@ -73,7 +74,7 @@ function Start() {
   };
   return (
     <form className="start" noValidate onSubmit={start}>
-      <label htmlFor="start">What are you working on, or stuck on?</label>
+      <label htmlFor="start">What are you stuck on, or trying to understand?</label>
       <fieldset className="types">
         <legend className="sr">What kind of page is it?</legend>
         {TYPES.map((t) => (
@@ -198,7 +199,7 @@ export default function Home({ book }) {
   const mine = book.problems.length > 0;
   const examples = (
     <section>
-      <h2>{mine ? 'Examples' : 'Five finished pages, most of them about this app'}</h2>
+      <h2>{mine ? 'Examples' : 'Six finished pages to look into'}</h2>
       <ul className="wall">
         {EXAMPLES.map((p) => (
           <Card key={p.id} p={p} to={`/example/${p.id}`} />
@@ -211,10 +212,10 @@ export default function Home({ book }) {
       <div className="page home">
         <div className="hero">
           <div>
-            <h1>AI writes the code. You still have to explain it.</h1>
+            <h1>A friend who helps you clean up the mess.</h1>
             <p className="lead">
-              A notebook for how you got there. Write down what you think while you solve a problem, hunt a bug or check what an AI wrote. It asks you
-              good questions, and it doesn't do the thinking for you.
+              Write your thoughts down as they come, half right and in the wrong order. This is an AI that reads your page and helps when you're
+              stuck. And if you've forgotten something weeks later, it explains it to you again, from your own notes.
             </p>
             <p className="onward">
               <Link className="btn watch" to="/how">

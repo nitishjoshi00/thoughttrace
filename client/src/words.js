@@ -25,9 +25,16 @@ export function dueIn(date) {
   return days <= 0 ? 'now' : days === 1 ? 'tomorrow' : `in ${days} days`;
 }
 
+/** Is this a question for the AI, or the name of a page? A decision is often written as a question, but it is the name. */
+export const isQuestion = (text, type) =>
+  type !== 'decision' &&
+  (/\?\s*$/.test(text) || (type === 'learn' && /^(how|why|what|when|where|who|which|explain|tell me|teach me|help me)\b.+/i.test(text.trim())));
+
+export const firstLink = (text) => /https?:\/\/\S+/.exec(text || '')?.[0];
+
 /** A pasted link to a problem becomes a page with its name. */
 export function fromLink(text) {
-  const name = /^https?:\/\/\S+\/problems?\/([a-z0-9-]+)\S*$/i.exec(text.trim())?.[1];
+  const name = /^https?:\/\/\S+\/(?:problems?|challenges)\/([a-z0-9-]+)\S*$/i.exec(text.trim())?.[1];
   return name ? { title: name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()), statement: text.trim() } : { title: text.trim() };
 }
 

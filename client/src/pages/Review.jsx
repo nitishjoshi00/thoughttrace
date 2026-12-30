@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { isDue, nextIn, review } from '../notebook';
+import { Link, useNavigate } from 'react-router-dom';
+import { isDue, nextIn, remind, review } from '../notebook';
+import { typeOf } from '../types';
 import { count, dueIn } from '../words';
 import Trace from '../Trace';
 
 /** One page at a time, covered. Say what the idea was, then look. */
 export default function Review({ book }) {
+  const go = useNavigate();
   const [look, setLook] = useState('');
   const planned = book.problems.filter((p) => p.review_at).sort((a, b) => new Date(a.review_at) - new Date(b.review_at));
   const due = planned.filter(isDue);
@@ -35,12 +37,12 @@ export default function Review({ book }) {
       <p className="left">{count(due.length, 'page')} for today</p>
       <h1>{page.title}</h1>
       <p className="facts">
-        <span className={`level ${page.difficulty}`}>{page.difficulty}</span> {page.topic}
+        {typeOf(page).id === 'code' ? <span className={`level ${page.difficulty}`}>{page.difficulty}</span> : <b>{typeOf(page).name}</b>} {page.topic}
       </p>
       {look !== page.id ? (
         <div className="covered">
-          <h2>What was the idea that solved it?</h2>
-          <p>Say it out loud, as if somebody asked you in an interview. Then look.</p>
+          <h2>{typeOf(page).id === 'learn' ? 'How did it work again?' : 'What was the idea that solved it?'}</h2>
+          <p>Say it out loud, as if somebody had asked you. Then look.</p>
           <button type="button" className="btn" onClick={() => setLook(page.id)}>
             Show my notes
           </button>
@@ -57,7 +59,17 @@ export default function Review({ book }) {
             <button type="button" className="btn plain" onClick={() => answer(0)}>
               Not really, ask me tomorrow
             </button>
-            <Link to={`/problem/${page.id}`}>Open the page</Link>
+            <button
+              type="button"
+              className="btn plain"
+              onClick={() => {
+                answer(0);
+                remind(page);
+                go(`/problem/${page.id}`, { state: { tab: 'ask' } });
+              }}
+            >
+              It's gone, explain it to me again
+            </button>
           </p>
         </>
       )}

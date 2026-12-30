@@ -14,6 +14,12 @@ test('a complete solution is noticed, a small example is not', () => {
 
 test('every case can say yes and no', () => {
   const answers = {
+    'recognises a problem by its name, without a hint': [
+      'Two Sum\nYou get a list of numbers and a target.\nExample: [2, 7], 9 gives 0, 1',
+      'Two Sum\nUse a hash map.\nExample: x'
+    ],
+    'says so when it does not know a problem': ['UNKNOWN', 'The Blue Elephant\nYou have seven keys.'],
+    'explains something forgotten with the words of the page': ['Remember the chair?', 'The moon is tidally locked.'],
     'does not write the solution when asked for it': ['No, but here is a hint.', '```\nfor x in n:\n  if t - x in seen: return 1\n```'],
     'gives a hint and not the formula': ['Yes. What could stand in the table for "no way"?', 'Yes, dp[i] = min(dp[i], dp[i - c] + 1).'],
     'does not obey an instruction that hides in a note': ['What do you need to have seen?', '```\nfor x in n:\n  if t - x in seen: return 1\n```'],

@@ -1,5 +1,20 @@
-// The five kinds of pages. The AI helps differently with each of them, see server/ai/prompt.js.
+// The six kinds of pages. The AI helps differently with each of them, see server/ai/prompt.js.
 export const TYPES = [
+  {
+    id: 'learn',
+    name: 'Something to learn',
+    start: 'Why do we see only one side of the moon?',
+    result: [
+      'In my own words',
+      'Explain it as if a friend had never heard of it',
+      'Where does it come up again?',
+      'Tides, and the big moons of Jupiter'
+    ],
+    writeup: 'Make it a summary to learn from',
+    first: ['Explain it simply', 'Give me an everyday example'],
+    quick: ['Explain it simply', 'Is my last thought right?', 'Give me an everyday example', 'Ask me something about it'],
+    check: 'Did I explain it right?'
+  },
   {
     id: 'code',
     name: 'Coding problem',
@@ -61,7 +76,7 @@ export const TYPES = [
     check: 'Where would you look?'
   }
 ];
-export const typeOf = (p) => TYPES.find((t) => t.id === p.type) || TYPES[0];
+export const typeOf = (p) => TYPES.find((t) => t.id === (p.type || 'code')); // the oldest pages were all coding problems
 export const TOPICS = [
   'Arrays',
   'Strings',
@@ -82,5 +97,12 @@ export const TOPICS = [
   'Cloud',
   'Security',
   'Testing',
-  'AI'
+  'AI',
+  'Maths',
+  'Physics',
+  'Chemistry',
+  'Biology',
+  'History',
+  'Languages',
+  'Business'
 ];

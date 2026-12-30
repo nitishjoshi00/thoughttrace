@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { shared } from '../api';
-import { addThought, editThought, NEW, removeProblem, removeThought, review, share, shareLink, toast, updateProblem } from '../notebook';
+import { addThought, editThought, NEW, remind, removeProblem, removeThought, review, share, shareLink, toast, updateProblem } from '../notebook';
 import { EXAMPLES } from '../examples';
 import { TOPICS, typeOf, TYPES } from '../types';
-import { asMarkdown, dueIn, fromLink, kindOf, KINDS } from '../words';
+import { asMarkdown, dueIn, firstLink, fromLink, kindOf, KINDS } from '../words';
 import Add from '../Add';
 import Ask from '../Ask';
 import Editable from '../Editable';
 import Icon from '../Icon';
 import Interview from '../Interview';
 import Order from '../Order';
+import Recognise from '../Recognise';
 import Trace from '../Trace';
 
 const wide = matchMedia('(min-width: 900px)');
-const isLink = (text) => /^https?:\/\/\S+$/.test(text?.trim() || '');
 const TABS = [
   ['notes', 'Notes', 'pages'],
   ['ask', 'Ask', 'send'],
@@ -155,7 +155,9 @@ function Page({ book, problem }) {
   // On a phone one part fills the screen. On a laptop the notes are always there, and this is the part beside them.
   const [tab, setTab] = useState(state?.tab || (!wide.matches ? 'notes' : open || !mine ? 'explain' : 'ask'));
   const [playing, setPlaying] = useState(0);
+  const [task, setTask] = useState(false); // is the field with the task open?
   const all = problem.thoughts.length;
+  const link = firstLink(problem.statement);
   const set = (fields) => updateProblem(problem.id, fields);
 
   useEffect(() => {
@@ -181,7 +183,10 @@ function Page({ book, problem }) {
               start={!!state?.fresh && problem.title === NEW}
               onSave={(text) => {
                 const { title, statement } = fromLink(text);
-                set({ title: title.slice(0, 120), ...(statement && !problem.statement && { statement }) });
+                set({
+                  title: title.slice(0, 120),
+                  ...(statement && !problem.statement && { statement, type: type.id === 'learn' ? 'code' : type.id })
+                });
               }}
             />
           ) : (
@@ -189,10 +194,14 @@ function Page({ book, problem }) {
           )}
         </h1>
         <Facts problem={problem} mine={mine} set={set} />
+        {mine && <Recognise book={book} problem={problem} showTask={() => setTask(true)} />}
 
         {(mine || problem.statement) && (
-          <details className="fold">
-            <summary>The task{problem.statement ? '' : ', if you want the AI to know it'}</summary>
+          <details className="fold" open={task} onToggle={(e) => setTask(e.target.open)}>
+            <summary>
+              {type.id === 'learn' ? 'What it says in the book' : 'The task'}
+              {problem.statement ? '' : ', if you want the AI to know it'}
+            </summary>
             <textarea
               rows="4"
               maxLength={4000}
@@ -202,15 +211,21 @@ function Page({ book, problem }) {
               placeholder="Paste the text or the link. An error message is good too"
               onChange={(e) => set({ statement: e.target.value })}
             />
-            {isLink(problem.statement) && (
-              <a href={problem.statement.trim()} target="_blank" rel="noreferrer">
+            {link && (
+              <a href={link} target="_blank" rel="noreferrer">
                 Open the link
               </a>
             )}
           </details>
         )}
 
-        {!all && <p className="empty">Nothing here yet. Write the first thing that comes to mind, even if it's wrong.</p>}
+        {!all && (
+          <p className="empty">
+            {type.id === 'learn'
+              ? "What do you already know about it, or think you know? Write it down, even if it's wrong."
+              : "Nothing here yet. Write the first thing that comes to mind, even if it's wrong."}
+          </p>
+        )}
         {all > 0 && (
           <Trace
             thoughts={playing ? problem.thoughts.slice(0, playing) : problem.thoughts}
@@ -280,6 +295,21 @@ function Page({ book, problem }) {
               />
             </label>
           </details>
+        )}
+        {all > 1 && (
+          <p className="later">
+            <Icon name="send" /> Did you know this once, and now it's gone?{' '}
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                remind(problem);
+                setTab('ask');
+              }}
+            >
+              Explain it to me again
+            </button>
+          </p>
         )}
         {mine && all > 0 && <Later problem={problem} />}
       </section>

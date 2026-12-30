@@ -63,7 +63,7 @@ ON CONFLICT (id) DO NOTHING`,
   {
     title: 'The AI was dead as well',
     what: 'When the database was back, the AI still did not answer. The model I had built on was no longer in the catalogue, and the provider refused my key.',
-    fix: 'There are several providers now, each with a few models. A refused key skips the provider, a missing model only skips the model. If all names are gone, the server asks the provider for its current list.',
+    fix: 'There are several providers now, each with a few models. Groq is asked first, because it is the fastest, and OpenRouter is the backup. A refused key skips the provider, a missing model only skips the model. If all names are gone, the server asks the provider for its current list.',
     file: 'server/ai/client.js',
     code: `if (error.status === 401 || error.status === 403)
   source.skipUntil = Date.now() + 10 * MINUTE;
@@ -205,5 +205,35 @@ const answer = kept
     ask: 'What does one answer cost?',
     answer:
       'Here nothing, but I know its size. At a usual price for a small paid model it is about a tenth of a cent. The product page has a calculator that uses the measured numbers.'
+  },
+  {
+    title: 'Good answers that sounded like a manual',
+    what: 'The first real answers were correct, and strange. "What is dynamic programming?" came back with overlapping sub-problems, a list and a formula. Nobody talks like that to a friend.',
+    fix: 'The model now gets rules for how a friend talks, and one example of a good answer. The example does more than the rules. A check looks for lists, headings and formulas, and it runs every week.',
+    file: 'server/ai/prompt.js',
+    code: `This is what a good answer looks like.
+Their note was "sort the list first",
+and they asked "Is my idea right?":
+
+"Nearly! Sorting makes the pairs easy to find.
+But try it with [3, 1, 2]: once it is sorted,
+can you still tell where the 3 was?"`,
+    ask: 'Why not simply use a bigger model?',
+    answer: 'The model knew enough. It did not know who it was talking to. That belongs into the prompt, where I can read it, change it and test it.'
+  },
+  {
+    title: '"Two Sum", and nothing else',
+    what: 'Many people know only the name of a problem, or have a link. Then the AI has nothing to work with, and a model that has nothing likes to invent something.',
+    fix: 'The app says which problem it thinks it is and asks "Is this the one you mean?". Nothing is written down before you say yes. If the model is not sure, it has to answer with one agreed word, and then the app asks for the text.',
+    file: 'client/src/notebook.js',
+    code: `const [title, ...task] = text.split('\\n');
+const found = task.length > 0
+  && !/^\\W*unknown/i.test(text);
+setKnown(problem.id, found
+  ? { name, title, task: task.join('\\n') }
+  : { name, none: true });`,
+    ask: "Why don't you read the page behind the link?",
+    answer:
+      'I would copy texts that belong to somebody else, and it breaks when that site changes. The name is in the link, and the model knows the well-known problems. The person has the last word.'
   }
 ];

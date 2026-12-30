@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 
 /** What the AI is doing while there is nothing to read yet: a pencil that keeps drawing, one honest sentence, and a way out. */
-export default function Working({ server, since, stop }) {
+export default function Working({ server, since, stop, first = 'Reading your page' }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setSeconds(Math.round((Date.now() - since) / 1000)), 500);
     return () => clearInterval(t);
   }, [since]);
-  const words =
-    server === 'waking' ? 'Waking the server' : seconds < 2 ? 'Reading your page' : seconds < 12 ? 'Thinking about it' : 'Still working on it';
+  const words = server === 'waking' ? 'Waking the server' : seconds < 2 ? first : seconds < 12 ? 'Thinking about it' : 'Still working on it';
   return (
     <div className="working" role="status">
       <svg viewBox="0 0 120 40" aria-hidden="true">

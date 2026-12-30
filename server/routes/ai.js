@@ -38,10 +38,10 @@ module.exports = (db, ai) => {
     if (!JOBS.includes(job)) throw new HttpError(404, 'Not found');
     const input = read(req.body || {});
     if (job === 'ask') input.question = text(req.body.question, 'The question', 1000);
-    else if (!input.thoughts.length && !input.solution) throw new HttpError(400, 'Write down at least one thought first');
+    else if (job !== 'recognise' && !input.thoughts.length && !input.solution) throw new HttpError(400, 'Write down at least one thought first');
 
-    // Everybody asks the same about the example pages, so those answers are kept.
-    const example = req.body.example === true;
+    // Everybody asks the same about the example pages, and "Two Sum" is the same problem for everybody. Those answers are kept.
+    const example = req.body.example === true || job === 'recognise';
     if (job === 'ask' && !example) input.earlier = await earlier(db, req.visitor, input, req.body.id && uuid(req.body.id));
     const talk = messages(job, input);
     const key = example && createHash('sha256').update(JSON.stringify(talk)).digest('hex');
@@ -93,7 +93,7 @@ module.exports = (db, ai) => {
         res.write(words);
       }
       if (!kept) count(true, answer.usage);
-      if (key && !kept)
+      if (key && !kept && !/^\W*UNKNOWN/i.test(call.whole))
         quietly(db.query('INSERT INTO ai_answers (key, text, model) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [key, call.whole, answer.by]));
       res.end();
     } catch (error) {

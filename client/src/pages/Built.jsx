@@ -28,8 +28,8 @@ const STOPS = [
   ],
   [
     'The AI',
-    'Open models, from several providers',
-    'One is asked, and the next one takes over if it fails.',
+    'Groq first, OpenRouter as the backup',
+    'Groq runs open models, and usually starts to answer within a second. If it is full or refuses, OpenRouter takes over.',
     (h) => h.ai.ready && (h.ai.answering ? `Last: ${h.ai.answering.replace(':free', '')}` : 'Ready')
   ]
 ];
