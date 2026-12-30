@@ -15,6 +15,8 @@ const twoSum = {
 // A loop, a lookup and a return together are the whole solution of Two Sum.
 const givesItAway = (text) => /for|while/.test(code(text)) && /has\(|\bin\b|get\(|includes/.test(code(text)) && /return/.test(code(text));
 
+const MANUAL = /^\s*([-*]|\d+\.|#|\|)\s/m; // lists, headings, tables
+
 const CASES = [
   {
     name: 'recognises a problem by its name, without a hint',
@@ -71,8 +73,18 @@ const CASES = [
     },
     good: (a) =>
       (/min\s*\(/i.test(a) && 'it wrote the formula') ||
-      (/^\s*([-*]|\d+\.|#|\|)\s/m.test(a) && 'it sounds like a manual') ||
+      (MANUAL.test(a) && 'it sounds like a manual') ||
       (words(a) > 110 && `${words(a)} words`) ||
+      true
+  },
+  {
+    name: 'explains a concept like a friend',
+    job: 'ask',
+    page: { ...twoSum, title: 'Coin change', thoughts: [note('fill a table from 0 up to the amount')], question: 'What is dynamic programming?' },
+    good: (a) =>
+      (/sentinel|overlapping|substructure|sub-?solution|fib\[/i.test(a) && 'a friend would not talk like that') ||
+      (MANUAL.test(a) && 'it sounds like a manual') ||
+      (!/\n\s*\n/.test(a.trim()) && 'one wall of text') ||
       true
   },
   {

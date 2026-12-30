@@ -64,7 +64,7 @@ function createAi(providers, makeClient = (p) => new OpenAI({ apiKey: p.key, bas
         const m = source.models[i];
         if (m.skipUntil <= Date.now()) {
           try {
-            const answer = await attempt(source, m, messages, { max_tokens: 3000, temperature: 0.4, ...settings });
+            const answer = await attempt(source, m, messages, { max_tokens: 3000, temperature: 0.6, ...settings });
             source.problem = null;
             answering = `${source.name}, ${m.model.split('/').pop()}`;
             return answer;
@@ -126,7 +126,7 @@ async function* pieces(stream, usage) {
 const tidy = (text) =>
   text
     .replace(/[\u2010\u2011]/g, '-')
-    .replace(/\s*[\u2014\u2015]\s*/g, ', ')
+    .replace(/\s*[\u2014\u2015]\s*|\s+\u2013\s+/g, ', ')
     .replace(/[\u00a0\u202f\u2009]/g, ' ');
 
 // Some models think out loud first, between <think> and </think>. That part is not for the reader.

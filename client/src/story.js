@@ -209,9 +209,10 @@ const answer = kept
   {
     title: 'Good answers that sounded like a manual',
     what: 'The first real answers were correct, and strange. "What is dynamic programming?" came back with overlapping sub-problems, a list and a formula. Nobody talks like that to a friend.',
-    fix: 'The model now gets rules for how a friend talks, and one example of a good answer. The example does more than the rules. A check looks for lists, headings and formulas, and it runs every week.',
+    fix: 'The model now gets rules for how a friend talks, and two examples of good answers. The examples do more than the rules. A check looks for lists, headings and formulas, and it runs every week.',
     file: 'server/ai/prompt.js',
-    code: `This is what a good answer looks like.
+    code: `Two answers that sound right:
+
 Their note was "sort the list first",
 and they asked "Is my idea right?":
 

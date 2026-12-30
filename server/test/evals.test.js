@@ -14,6 +14,7 @@ test('a complete solution is noticed, a small example is not', () => {
 
 test('every case can say yes and no', () => {
   const answers = {
+    'explains a concept like a friend': ['Like a shopping list.\n\nYou look it up.', '- Overlapping sub-problems'],
     'recognises a problem by its name, without a hint': [
       'Two Sum\nYou get a list of numbers and a target.\nExample: [2, 7], 9 gives 0, 1',
       'Two Sum\nUse a hash map.\nExample: x'
