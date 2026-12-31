@@ -236,7 +236,7 @@ Only the most important mistake or gap, in one to three short sentences, with a 
 Their weakest answer as a good one: two to four short sentences that they can say out loud, beginning with "I" or "We". It is about that one answer and nothing else, with the idea from their own page, and with at most one technical word that belongs there.
 
 Write everything in words that you would use at the dinner table. Never list tools or methods that are not on their page. At most 120 words.`
-    : `This is question ${answers + 1} of ${ANSWERS}. ${
+    : `${answers ? 'First, their last answer. Compare it with your question and with their notes, and say in one or two short sentences whether it is right, wrong or no answer, and which note or small fact shows it. Then the next question, in a new line. ' : ''}This is question ${answers + 1} of ${ANSWERS}. ${
         [
           'Begin with "Tell me in half a minute:" and ask them to explain it as if you had never heard of it. No greeting and no praise.',
           'Ask why it is done this way, or why it is like this, and not in the simpler way. Take the simpler way from their page, usually their first idea or a dead end.',
@@ -416,7 +416,9 @@ function messages(job, input) {
     return [
       { role: 'system', content: rules },
       ...turns([shown]),
-      you(`${mine}\n\nExplain my page like that. Tell the story by its causes: what broke, and what that made me think of.`)
+      you(
+        `${mine}\n\nExplain my page like that. Tell the story by its causes: what broke, and what that made me think of. If my idea has a name among professionals, tell me the name.`
+      )
     ];
   }
   // What is the same for everybody comes first: the rules and the examples. Groq doesn't count a beginning that it has just seen,
