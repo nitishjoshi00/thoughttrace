@@ -1,0 +1,20 @@
+name: Temporary check, will be deleted
+on:
+  push:
+    branches: [tmp-limit-check]
+permissions:
+  contents: read
+jobs:
+  look:
+    strategy:
+      matrix:
+        who: [a, b, c]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          API=https://thoughttrace.onrender.com
+          curl -s --max-time 90 $API/health; echo
+          echo "I am $(curl -s https://api.ipify.org | sha256sum | cut -c1-8)"
+          sleep $(( (60 - 10#$(date +%S)) % 60 ))
+          for i in $(seq 1 10); do curl -s -D - -o /dev/null $API/health | tr -d '\r' | grep -i -E '^ratelimit(-remaining|-reset)?:' | tr '\n' ' '; date +%S.%N | cut -c1-5; sleep 2; done
