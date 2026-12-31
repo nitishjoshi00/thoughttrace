@@ -76,8 +76,12 @@ function Shell() {
               element={
                 <div className="page">
                   <h1>This page is empty.</h1>
-                  <p className="lead">
-                    <Link to="/">Back to the notebook</Link>
+                  <p className="lead">The link has a mistake in it, or the page was deleted.</p>
+                  <p className="onward">
+                    <Link className="btn" to="/">
+                      Back to the notebook
+                    </Link>
+                    <Link to="/example/moon">Look into a finished page</Link>
                   </p>
                 </div>
               }

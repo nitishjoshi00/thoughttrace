@@ -2,20 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { addProblem, ask, isDue, markOf, snapshot } from '../notebook';
 import { EXAMPLES } from '../examples';
-import { TYPES, typeOf } from '../types';
+import { guess, TYPES, typeOf } from '../types';
 import { asks, count, fromText, isQuestion } from '../words';
 import { Tell } from '../Broke';
 import Icon from '../Icon';
+import { useOpen } from '../open';
+import { chance } from '../line';
+import { CALM, deal, tilt } from '../motion';
+import { untangle } from '../scribble';
 import Trace, { Scribble } from '../Trace';
 
-const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SHORT = EXAMPLES.filter((e) => e.thoughts.length < 6); // about the same height, so the page below stays where it is
 
 /** One example that writes itself down, thought by thought, and then gets into order. */
-function Demo() {
+function Demo({ sorted }) {
   const [turn, setTurn] = useState({ example: 0, shown: CALM ? 9 : 1, clear: CALM });
   const [seen, setSeen] = useState(false);
   const box = useRef(null);
-  const example = EXAMPLES[turn.example];
+  const example = SHORT[turn.example];
 
   useEffect(() => {
     const o = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.2 });
@@ -27,12 +31,14 @@ function Demo() {
     const all = example.thoughts.length;
     const next = () =>
       setTurn((s) => {
-        if (s.clear) return { example: (s.example + 1) % EXAMPLES.length, shown: 1, clear: false };
+        if (s.clear) return { example: (s.example + 1) % SHORT.length, shown: 1, clear: false };
         return s.shown < all ? { ...s, shown: s.shown + 1 } : { ...s, clear: true };
       });
     const t = setTimeout(next, turn.clear ? 6500 : turn.shown < all ? 1150 : 1700);
     return () => clearTimeout(t);
   }, [turn, seen, example]);
+
+  useEffect(() => sorted(turn.clear), [turn.clear, sorted]);
 
   const good = example.reconstruction.split('## Strengths')[1].split('## Sharpen')[0].trim().split('. ')[0];
   return (
@@ -42,7 +48,7 @@ function Demo() {
         <span>{turn.clear ? 'in order' : 'while thinking'}</span>
       </p>
       <p className="asks">{asks(example.brief)}</p>
-      <Trace key={example.id} thoughts={example.thoughts.slice(0, turn.shown)} clear={turn.clear} />
+      <Trace key={example.id} thoughts={example.thoughts} shown={turn.shown} clear={turn.clear} />
       <p className={`verdict ${turn.clear ? 'on' : ''}`}>
         <mark>What was good</mark> {good}.
       </p>
@@ -54,7 +60,8 @@ function Demo() {
 function Start() {
   const go = useNavigate();
   const [text, setText] = useState('');
-  const [type, setType] = useState(TYPES[0]);
+  const [chosen, setType] = useState(null);
+  const type = chosen || guess(text) || TYPES[0]; // a choice of the reader always wins over our guess
   const [wrong, setWrong] = useState(false);
   const field = useRef(null);
   const question = isQuestion(text, type.id);
@@ -112,19 +119,35 @@ function Start() {
 }
 
 function Card({ p, to }) {
+  const open = useOpen();
+  const line = useRef(null);
+  useEffect(() => {
+    const svg = line.current;
+    const o = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        o.disconnect();
+        untangle(svg, p.thoughts); // once by itself, because a phone has no mouse
+      },
+      { threshold: 0.9 }
+    );
+    o.observe(svg);
+    return () => o.disconnect();
+  }, [p.thoughts]);
   const type = typeOf(p);
   const mark = markOf(p.interview);
   const state = isDue(p) ? 'look at it again' : mark >= 0 ? `interview ${mark}/10` : p.reconstruction ? 'explained' : p.solution ? 'finished' : '';
   return (
-    <li>
-      <Link to={to} className={`card ${p.pinned ? 'pinned' : ''}`}>
+    // The place on the wall feels the mouse, not the card: the card moves, and would slip away from under the mouse at its edge
+    <li onPointerEnter={() => untangle(line.current, p.thoughts)} {...tilt}>
+      <Link to={to} className={`card ${p.pinned ? 'pinned' : ''}`} onClick={(e) => open(e, to)}>
         <b>{p.title}</b>
         <span className="facts">
           {type.id === 'code' ? <span className={`level ${p.difficulty}`}>{p.difficulty}</span> : <b className="type">{type.name}</b>}{' '}
           {p.topic !== 'No topic' && p.topic}
         </span>
         {p.brief && <span className="asks">{asks(p.brief)}</span>}
-        <Scribble thoughts={p.thoughts} clear={!!p.reconstruction} />
+        <Scribble ref={line} thoughts={p.thoughts} clear={!!p.reconstruction} />
         <span className="foot">
           <span>{p.thoughts.length ? count(p.thoughts.length, 'thought') : p.chat?.length ? 'a talk' : 'empty'}</span>
           {state && <span className={isDue(p) ? 'due' : ''}>{state}</span>}
@@ -199,12 +222,34 @@ const Foot = () => (
   </footer>
 );
 
+/** The last word of the headline lies around like the thoughts beside it, and gets in line together with them. */
+function Headline({ sorted }) {
+  return (
+    <h1 aria-label="A friend who helps you clean up the mess.">
+      A friend who helps you clean up the{' '}
+      <span className={`loose ${sorted ? 'sorted' : ''}`}>
+        {[...'mess.'].map((letter, i) => (
+          <span
+            key={i}
+            style={{ '--i': i, '--r': `${((chance(i, 6) - 0.5) * 34).toFixed(1)}deg`, '--y': `${((chance(i, 8) - 0.5) * 0.3).toFixed(2)}em` }}
+          >
+            {letter}
+          </span>
+        ))}
+      </span>
+    </h1>
+  );
+}
+
 export default function Home({ book }) {
   const mine = book.problems.length > 0;
+  const [sorted, setSorted] = useState(CALM);
+  const wall = useRef(null);
+  useEffect(() => (mine ? undefined : deal(wall.current)), [mine]);
   const examples = (
     <section>
       <h2>{mine ? 'Examples' : 'Six small problems, already thought through'}</h2>
-      <ul className="wall">
+      <ul className="wall" ref={wall}>
         {EXAMPLES.map((p) => (
           <Card key={p.id} p={p} to={`/example/${p.id}`} />
         ))}
@@ -216,7 +261,7 @@ export default function Home({ book }) {
       <div className="page home">
         <div className="hero">
           <div>
-            <h1>A friend who helps you clean up the mess.</h1>
+            <Headline sorted={sorted} />
             <p className="lead">
               Write your thoughts down as they come, half right and in the wrong order. This is an AI that reads your page and helps when you're
               stuck. And if you've forgotten something weeks later, it explains it to you again, from your own notes.
@@ -229,7 +274,7 @@ export default function Home({ book }) {
             </p>
             <Start />
           </div>
-          <Demo />
+          <Demo sorted={setSorted} />
         </div>
         {examples}
         <Foot />

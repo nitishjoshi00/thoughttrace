@@ -174,6 +174,39 @@ export default function Product() {
       </div>
 
       <section>
+        <h2>What research says</h2>
+        <ul className="studies">
+          <li>
+            <b>17% worse</b>
+            <p>
+              Nearly a thousand pupils practised maths with an AI. Those with a normal chatbot did 17% worse in the exam than pupils without any AI.
+              With an AI that only gave hints, that harm was gone.
+            </p>
+            <p>So this one starts with a hint. It didn't make the pupils better than the others either, and I don't promise that.</p>
+            <a href="https://doi.org/10.1073/pnas.2422633122">Bastani and others, PNAS 2025</a>
+          </li>
+          <li>
+            <b>2 of 10</b>
+            <p>
+              Ten ways to learn were compared. Only two got the best grade: testing yourself, and spreading it over many days. Reading again and
+              marking text were among the weakest.
+            </p>
+            <p>So there is an interview about your own page, and pages come back covered.</p>
+            <a href="https://doi.org/10.1177/1529100612453266">Dunlosky and others, 2013</a>
+          </li>
+          <li>
+            <b>35% faster</b>
+            <p>
+              352 people read that much faster in their best font than in their worst. But it was a different font for different people, and they
+              didn't always know which one it was.
+            </p>
+            <p>So you can choose the letters, next to the moon at the bottom of the menu.</p>
+            <a href="https://jeffhuang.com/papers/Readability_TOCHI22.pdf">Wallace and others, 2022</a>
+          </li>
+        </ul>
+      </section>
+
+      <section>
         <h2>The bigger idea: a friend for every subject</h2>
         <p className="lead">
           I built it for code first. But a student who half understands photosynthesis has the same mess in the head as I have in front of a bug. So

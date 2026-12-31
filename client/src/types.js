@@ -76,6 +76,23 @@ export const TYPES = [
     check: 'Where would you look?'
   }
 ];
+
+/** What kind of page is it? Most of the time the words say it, so nobody has to choose first. Nothing means: no idea. */
+const SIGNS = [
+  [
+    'review',
+    /\b(ai|copilot|chatgpt|claude|cursor|gemini)\b.{0,20}\b(wrote|written|made|generated)\b|\bwritten by (an )?ai\b|\breview (this|the|my) (code|pull request)\b/i
+  ],
+  ['decision', /\bshould (i|we)\b|\bvs\.?(\s|$)|\bversus\b|^[^,?]{2,32}, or [^?]{2,40}\??$/i],
+  [
+    'bug',
+    /\b(\w*(error|exception)|bug|crash(es|ed|ing)?|fails|failing|broken|time ?outs?)\b|\b(not|stopped) working\b|\b(doesn't|does not|don't) work\b/i
+  ],
+  ['design', /^(design|architect)\b|\b(system design|url shortener|rate limiter|for a million|million users)\b/i],
+  ['code', /\bleetcode\b|\bhackerrank\b|^(two|three|four) sum$|\b(sub(string|array|sequence)|binary tree|linked list|palindrome)s?\b/i]
+];
+export const guess = (text) => TYPES.find((t) => t.id === SIGNS.find(([, sign]) => sign.test(text))?.[0]);
+
 export const typeOf = (p) => TYPES.find((t) => t.id === (p.type || 'code')); // the oldest pages were all coding problems
 export const TOPICS = [
   'Arrays',
