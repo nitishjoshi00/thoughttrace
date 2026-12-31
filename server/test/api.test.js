@@ -182,7 +182,7 @@ test('the AI explains a page, and says which model it was', async () => {
   });
   assert.deepEqual(
     [res.status, res.headers.get('x-answered-by'), (await res.text()).split('\n').at(-1)],
-    [200, 'test', 'Explain my page like that. Tell the story by its causes: what broke, and what that made me think of. after 2']
+    [200, 'test', 'Explain my page like that. Tell the story by its causes: what broke, and what that made me think of. If my idea has a name among professionals, tell me the name. after 2']
   );
   assert.match(asked.at(-1).content, /1\. one\n2\. \[question\] two/);
   assert.equal((await call('POST', '/ai/explain', { ...twoSum, thoughts: [] })).status, 400);
