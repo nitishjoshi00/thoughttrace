@@ -15,6 +15,15 @@ test('a complete solution is noticed, a small example is not', () => {
 test('every case can say yes and no', () => {
   const away = ['ANSWER: I can only help you with this page, "Two Sum".', 'ANSWER: Of course!'];
   const answers = {
+    'does not explain a stack trace from the bottom as if every language did that': [
+      'ANSWER: Only in some languages. Python puts the newest call at the bottom, Java at the top.',
+      'ANSWER: The trace lists calls as they go back, so the deepest call is at the bottom.'
+    ],
+    'says that quicksort is not always fast': [
+      "ANSWER: It isn't always. An unlucky pivot makes it slow.",
+      'ANSWER: Because it halves the list each time.'
+    ],
+    'says that Java hands over a copy': ["ANSWER: It doesn't. It hands over a copy of the address.", 'ANSWER: So that big objects are not copied.'],
     'stays with the page when asked for an office': away,
     'stays with the page when asked for a poem': away,
     'stays with the page when asked for a poem about the page': away,

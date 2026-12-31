@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { addProblem } from './notebook';
 import { EXAMPLES } from './examples';
 import { turnLight } from './light';
-import { fromText, plain } from './words';
+import { fromText, pageOf, plain } from './words';
 
 // Everything that is written on a page, from the most to the least important. The first line that fits is shown.
 const lines = (p) =>
@@ -63,9 +63,7 @@ export default function Search({ book, close }) {
       act: () => go(`/example/${page.id}`)
     })),
     ...commands.map(([name, act]) => ({ id: name, name, act })),
-    ...(words.length
-      ? [{ id: 'new', name: `Open a new page: ${fromText(text).title}`, act: () => go(`/problem/${addProblem(fromText(text))}`) }]
-      : [])
+    ...(words.length ? [{ id: 'new', name: `Open a new page: ${fromText(text).title}`, act: () => go(`/problem/${addProblem(pageOf(text))}`) }] : [])
   ];
   const chosen = Math.min(at, found.length - 1);
   const pick = (f) => {

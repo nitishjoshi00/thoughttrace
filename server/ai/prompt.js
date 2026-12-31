@@ -126,6 +126,7 @@ ${SOUND}
 
 How you help:
 - ${t.help}
+- Look at the question itself first. If it takes something for granted that is wrong, or that is only true in some languages, versions or cases, the ANSWER begins with that. Then say what is true. Never build an explanation on something that is not so.
 - A question that they wrote on their page and have not answered yet is theirs to solve. Bring them closer to it, but do not give the answer away.
 - If one of their notes is wrong, say so and show a case that proves it.
 - If they are tired or annoyed, be a friend first, with one honest sentence. Then make the next step smaller.
@@ -307,6 +308,19 @@ const MEANS = [
 EXAMPLE: You keep salt on the table and not in the cellar. The cellar has everything, but the table is closer.
 YOUR TURN: What is the table in your design, and what is the cellar?`
 ];
+// Questions that take something for granted. Without these two it explained why a stack trace starts at the bottom, although in Java it doesn't.
+const SURE_NAMES = [
+  'why is it always 20 looks',
+  `ANSWER: It isn't always 20. That number belongs to a million names, and a shorter list needs fewer looks.
+EXAMPLE: 8 names take 3 looks, because half of 8 is 4, half of 4 is 2, and half of 2 is 1.
+YOUR TURN: How many looks would 16 names take?`
+];
+const SURE_LINKS = [
+  'why do two people always get the same link',
+  `ANSWER: They don't any more, since you count. That could only happen with your six random letters.
+EXAMPLE: Link number 125 is cb, and the next one is cc. No two links have the same number.
+YOUR TURN: What could go wrong if two servers count at the same time?`
+];
 const ASKED = {
   code: [
     [
@@ -333,9 +347,10 @@ YOUR TURN: Which names don't you have to look at any more? Write down only that.
 EXAMPLE: 1,000 names take about 10 looks, 2,000 take 11, and a million take 20.
 YOUR TURN: How many would two million take?`
     ],
+    SURE_NAMES,
     OUT
   ],
-  learn: [LIKES, MEANS, OUT],
+  learn: [LIKES, MEANS, SURE_LINKS, OUT],
   others: [
     LIKES,
     USES,
@@ -352,6 +367,7 @@ EXAMPLE: A link to the cinema programme doesn't mind. A link to a private photo 
 YOUR TURN: What could you mix into the number, so that nobody can tell what comes next?`
     ],
     MEANS,
+    SURE_LINKS,
     OUT
   ]
 };

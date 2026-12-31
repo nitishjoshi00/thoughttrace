@@ -9,6 +9,7 @@ export default function useVoice(onThought) {
   const [soFar, setSoFar] = useState('');
   const [error, setError] = useState('');
   const write = useRef(onThought);
+  const quiet = useRef(false);
   useEffect(() => {
     write.current = onThought;
   });
@@ -17,10 +18,12 @@ export default function useVoice(onThought) {
     if (!on) return;
     const ear = new Speech();
     let done = false;
+    quiet.current = false;
     ear.continuous = true;
     ear.interimResults = true;
     ear.lang = navigator.language || 'en';
     ear.onresult = (e) => {
+      if (quiet.current) return;
       let open = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const text = e.results[i][0].transcript.trim();
@@ -54,5 +57,11 @@ export default function useVoice(onThought) {
     setError('');
     setOn(!on);
   };
-  return { on, soFar, error, turn };
+  /** Stops at once and gives back the words that were still being heard. The browser would send them once more a moment later, nobody listens then. */
+  const cut = () => {
+    quiet.current = true;
+    setOn(false);
+    return soFar.trim();
+  };
+  return { on, soFar, error, turn, cut };
 }

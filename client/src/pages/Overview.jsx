@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { forgetEverything, link, putIn, toast } from '../notebook';
+import { copy as copyText, forgetEverything, goBack, link, putIn, toast } from '../notebook';
 import { typeOf } from '../types';
 import { asMarkdown, count, download, KINDS, kindOf } from '../words';
 
@@ -50,16 +50,11 @@ function Weeks({ thoughts }) {
 }
 
 /** Everything about whose notes these are: take them along, bring them back, or have them deleted. */
-function Data({ problems }) {
+function Data({ problems, before }) {
   const [copied, setCopied] = useState(false);
   const [sure, setSure] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link());
-      setCopied(true);
-    } catch {
-      prompt('Copy this link', link());
-    }
+    setCopied(await copyText(link(), 'Copied. Whoever has this link can read and change everything.'));
   };
   const bring = async (e) => {
     try {
@@ -87,6 +82,14 @@ function Data({ problems }) {
         When you ask the AI, your page goes to a free model of another company, and that company may keep it. Leave out passwords, names, and the code
         of your employer.
       </p>
+      {before.map((b) => (
+        <p key={b.visitor}>
+          An earlier notebook with {count(b.problems.length, 'page')} is kept in this browser.{' '}
+          <button type="button" className="link" onClick={() => goBack(b.visitor)}>
+            Go back to it
+          </button>
+        </p>
+      ))}
       <p className="choose">
         <button type="button" className="btn plain" onClick={copy}>
           {copied ? 'Copied' : 'Copy my private link'}
@@ -176,7 +179,7 @@ export default function Overview({ book }) {
           </div>
         </>
       )}
-      <Data problems={problems} />
+      <Data problems={problems} before={book.before} />
     </div>
   );
 }

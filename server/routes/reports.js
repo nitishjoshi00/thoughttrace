@@ -6,6 +6,9 @@ const { HttpError, uuid, text, maybeText } = require('../http');
 
 const MAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
+// The mail service is there, but it doesn't take this letter. Then the others must not wait behind it.
+const refused = (error) => [400, 422].includes(error.status);
+
 const letter = (r) => ({
   subject: `Somebody broke ThoughtTrace: ${r.words.replace(/\s+/g, ' ').slice(0, 60)}`,
   replyTo: r.mail || undefined,
@@ -19,7 +22,7 @@ const letter = (r) => ({
     .join('\n\n')
 });
 
-module.exports = (db, mail) => {
+module.exports = (db, mail, keyGenerator) => {
   const router = express.Router();
 
   // Everything that is still waiting leaves, the oldest first. One run at a time, or a mail would go out twice.
@@ -29,7 +32,16 @@ module.exports = (db, mail) => {
       if (!mail.on) return;
       const { rows } = await db.query('SELECT * FROM reports WHERE mailed_at IS NULL ORDER BY created_at LIMIT 20');
       for (const r of rows) {
-        await mail.send(letter(r));
+        try {
+          await mail.send(letter(r)).catch((error) => {
+            if (!refused(error) || !r.mail) throw error;
+            return mail.send({ ...letter(r), replyTo: undefined }); // mostly it is the address to answer to, and that is in the text too
+          });
+        } catch (error) {
+          if (!refused(error)) throw error;
+          console.error('This report waits for me to look at it:', r.id, error.message);
+          continue;
+        }
         await db.query('UPDATE reports SET mailed_at = now() WHERE id = $1', [r.id]);
       }
     })()
@@ -39,6 +51,7 @@ module.exports = (db, mail) => {
   const few = rateLimit({
     windowMs: 60 * 60 * 1000,
     limit: 5,
+    keyGenerator,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Five reports an hour are enough, even for you. Try again later' }

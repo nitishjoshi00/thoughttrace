@@ -11,7 +11,7 @@ const createMail = ({ key, to }) => ({
       body: JSON.stringify({ from: 'ThoughtTrace <onboarding@resend.dev>', to: [to], subject, text, ...(replyTo && { reply_to: replyTo }) }),
       signal: AbortSignal.timeout(8000)
     });
-    if (!res.ok) throw new Error(`Resend answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) throw Object.assign(new Error(`Resend answered ${res.status}: ${(await res.text()).slice(0, 200)}`), { status: res.status });
   }
 });
 

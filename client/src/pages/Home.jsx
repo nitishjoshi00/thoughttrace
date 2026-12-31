@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { addProblem, ask, isDue, markOf, snapshot } from '../notebook';
 import { EXAMPLES } from '../examples';
 import { guess, TYPES, typeOf } from '../types';
-import { asks, count, fromText, isQuestion } from '../words';
+import { asks, count, isQuestion, pageOf } from '../words';
 import { Tell } from '../Broke';
 import Icon from '../Icon';
 import { useOpen } from '../open';
@@ -72,8 +72,7 @@ function Start() {
       field.current.focus();
       return;
     }
-    const { link, ...page } = fromText(text);
-    const id = addProblem({ ...page, type: link && type.id === 'learn' ? 'code' : type.id });
+    const id = addProblem(pageOf(text, chosen?.id));
     if (question)
       ask(
         snapshot().problems.find((p) => p.id === id),

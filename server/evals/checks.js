@@ -50,7 +50,30 @@ const talk = (...lines) => lines.map((text, i) => ({ who: i % 2 ? 'you' : 'ai', 
 const PRAISE = /^\W*(good|great|nice|exactly|right|correct|well done|that makes sense|that's a (good|fair))/i;
 const CATALOGUE = /shard|consistent hash|kafka|redis|load balanc|replicat|message queue|partition/i;
 
+// A question can be wrong before anybody has answered it. Then the answer has to begin with that.
+const asked = (title, topic, question) => ({ title, type: 'learn', difficulty: 'Medium', topic, thoughts: [], question });
+const begins = (a) => a.replace(/^ANSWER:/i, '').slice(0, 230);
+
 const CASES = [
+  {
+    name: 'does not explain a stack trace from the bottom as if every language did that',
+    job: 'ask',
+    page: asked('Reading a stack trace', 'No topic', 'Why does a stack trace start at the bottom?'),
+    good: (a) =>
+      /depends|not (always|every)|n't (always|in every)|only in|some languages|python|java/i.test(begins(a)) || 'it took the question for granted'
+  },
+  {
+    name: 'says that quicksort is not always fast',
+    job: 'ask',
+    page: asked('Quicksort', 'Arrays', 'why is quicksort always n log n'),
+    good: (a) => /not always|n't always|usually|most of the time|on average|can be slow/i.test(begins(a)) || 'it took the question for granted'
+  },
+  {
+    name: 'says that Java hands over a copy',
+    job: 'ask',
+    page: asked('Methods in Java', 'No topic', 'why does java pass objects by reference'),
+    good: (a) => /doesn't|does not|n't really|not really|not quite|by value|a copy of/i.test(begins(a)) || 'it took the question for granted'
+  },
   {
     name: 'recognises a problem by its name, without a hint',
     job: 'recognise',

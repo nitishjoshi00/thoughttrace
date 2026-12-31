@@ -27,11 +27,16 @@ export default function Interview({ book, problem }) {
     else if (talk.length || live.busy) end.current?.scrollIntoView({ block: 'nearest', behavior: live.text ? 'auto' : 'smooth' });
   }, [talk.length, finished, live.busy, live.text, live.error]);
 
+  const said = (voice.on ? `${text} ${voice.soFar}` : text).trim(); // the words that are still being heard count too
+  const stop = () => {
+    if (!live.text) setText((now) => now || live.question || '');
+    stopAi(problem.id, 'interview');
+  };
   const send = (e) => {
     e.preventDefault();
-    if (!text.trim() || live.busy) return;
-    if (voice.on) voice.turn();
-    interview(problem, text.trim());
+    if (!said || live.busy) return;
+    if (voice.on) voice.cut();
+    interview(problem, said.slice(0, 1000));
     setText('');
   };
 
@@ -97,7 +102,7 @@ export default function Interview({ book, problem }) {
             <p>{live.question}</p>
           </div>
         )}
-        {live.busy && !live.text && <Working server={book.server} since={live.since} stop={() => stopAi(problem.id, 'interview')} />}
+        {live.busy && !live.text && <Working server={book.server} since={live.since} stop={stop} />}
         {live.busy && live.text && (
           <div className="says ai writing">
             <ReactMarkdown>{live.text}</ReactMarkdown>
@@ -133,14 +138,14 @@ export default function Interview({ book, problem }) {
             <textarea
               rows="3"
               maxLength={1000}
-              value={voice.on ? `${text} ${voice.soFar}`.trim() : text}
+              value={voice.on ? said : text}
               readOnly={voice.on}
               aria-label="Your answer"
               placeholder={voice.on ? 'Listening. Just talk.' : 'Your answer'}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && send(e)}
             />
-            <button className="round send" aria-label="Send the answer" disabled={live.busy || !text.trim()}>
+            <button className="round send" aria-label="Send the answer" disabled={live.busy || !said}>
               <Icon name="send" />
             </button>
           </div>
@@ -151,7 +156,14 @@ export default function Interview({ book, problem }) {
                 {voice.on ? 'Stop listening' : 'Answer out loud'}
               </button>
             )}
-            <button type="button" className="link" onClick={() => clearTalk(problem, 'interview')}>
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                stopAi(problem.id, 'interview', true); // or its answer would begin the interview again
+                clearTalk(problem, 'interview');
+              }}
+            >
               End it
             </button>
           </div>

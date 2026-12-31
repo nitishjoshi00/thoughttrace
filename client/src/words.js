@@ -1,5 +1,5 @@
 // Small helpers that turn things into words.
-import { typeOf } from './types';
+import { guess, typeOf } from './types.js';
 
 export const KINDS = [
   { id: 'idea', name: 'Idea', mark: '' },
@@ -56,6 +56,13 @@ export function fromText(text) {
   if (name) return { title: name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()), statement: clean, link: true };
   if (clean.length <= 80) return { title: clean };
   return { title: `${clean.slice(0, 64).replace(/\s+\S*$/, '')}...`, statement: clean };
+}
+
+/** The same, together with the kind of page that the words speak of. What the reader has chosen always wins. */
+export function pageOf(text, chosen) {
+  const { link, ...page } = fromText(text);
+  const type = chosen || guess(text)?.id || 'learn';
+  return { ...page, type: link && type === 'learn' ? 'code' : type };
 }
 
 export function asMarkdown(p) {

@@ -47,6 +47,11 @@ export default function Ask({ book, problem }) {
     else ask(problem, question.trim());
     setText('');
   };
+  // Before the first word there is nothing to keep, so the question goes back to where it was written.
+  const stop = () => {
+    if (!live.text && live.question !== FORGOT) setText((now) => now || live.question);
+    stopAi(problem.id, 'ask');
+  };
   return (
     <div className="ask">
       <div className="talk" aria-live="polite">
@@ -95,11 +100,11 @@ export default function Ask({ book, problem }) {
             <p>{live.question}</p>
           </div>
         )}
-        {live.busy && !live.text && <Working server={book.server} since={live.since} stop={() => stopAi(problem.id, 'ask')} />}
+        {live.busy && !live.text && <Working server={book.server} since={live.since} stop={stop} />}
         {live.busy && live.text && (
           <div className="says ai writing">
             <Answer text={live.text} live />
-            <button type="button" className="link" onClick={() => stopAi(problem.id, 'ask')}>
+            <button type="button" className="link" onClick={stop}>
               Stop
             </button>
           </div>

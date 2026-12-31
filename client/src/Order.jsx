@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { explain, stopAi, toast, writeUp } from './notebook';
+import { copy, explain, stopAi, writeUp } from './notebook';
 import { typeOf } from './types';
 import Explanation from './Explanation';
 import Working from './Working';
@@ -21,14 +21,7 @@ function WriteUp({ book, problem }) {
           </div>
           {!live.busy && (
             <p className="again">
-              <button
-                type="button"
-                className="link"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(text);
-                  toast('Copied.');
-                }}
-              >
+              <button type="button" className="link" onClick={() => copy(text, 'Copied.')}>
                 Copy this
               </button>
               {!problem.example && (
@@ -82,6 +75,11 @@ export default function Order({ book, problem, open, setOpen, showNotes }) {
                 </button>
               )}
             </p>
+            {live.error && (
+              <p className="wrong" role="alert">
+                {live.error} This is still the last explanation.
+              </p>
+            )}
             <WriteUp book={book} problem={problem} />
           </>
         )}

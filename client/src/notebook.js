@@ -8,9 +8,10 @@ import { ANSWERS, FORGOT } from './answers';
 import { firstLink, isCut, isQuestion, parts } from './words';
 
 const KEY = 'tt-notebook';
-const read = () => {
+const BEFORE = 'tt-notebooks-before'; // others that were open in this browser
+const read = (key = KEY) => {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || {};
+    return JSON.parse(localStorage.getItem(key)) || {};
   } catch {
     return {};
   }
@@ -22,18 +23,22 @@ const now = () => new Date().toISOString();
 const invited = new URLSearchParams(location.hash.slice(1)).get('notebook');
 const saved = read();
 if (invited) history.replaceState(null, '', location.pathname);
+const another = isId(invited) && saved.visitor && invited !== saved.visitor;
 const start = isId(invited) && invited !== saved.visitor ? { visitor: invited } : saved;
 
 // One damaged page may not take the whole notebook down.
 const list = (v) => (Array.isArray(v) ? v : []);
 const whole = (p) => ({ ...p, thoughts: list(p.thoughts).filter((t) => typeof t?.raw_thought === 'string') });
 
+const TAB = crypto.randomUUID(); // whose turn it is to send a change, when two tabs show the same notebook
+
 let state = {
   visitor: start.visitor || crypto.randomUUID(),
   problems: list(start.problems)
     .filter((p) => p?.id && typeof p.title === 'string')
     .map(whole),
-  outbox: list(start.outbox),
+  outbox: list(start.outbox).map((call) => ({ ...call, tab: TAB })), // also what a closed tab left behind
+  before: list(read(BEFORE).all),
   server: 'waking', // or: awake, no database, away
   live: {}, // what the AI is writing right now, by page
   tried: {}, // talks on the example pages, which are never saved
@@ -49,7 +54,9 @@ const show = (change) => {
 const save = (change) => {
   show(change);
   try {
-    localStorage.setItem(KEY, JSON.stringify({ visitor: state.visitor, problems: state.problems, outbox: state.outbox }));
+    const there = read();
+    const others = there.visitor === state.visitor ? list(there.outbox).filter((call) => call.tab && call.tab !== TAB) : [];
+    localStorage.setItem(KEY, JSON.stringify({ visitor: state.visitor, problems: state.problems, outbox: [...others, ...state.outbox] }));
   } catch {
     /* full or private: the notebook then lives as long as the page */
   }
@@ -63,6 +70,7 @@ export const snapshot = () => state;
 /* ---------- the outbox ---------- */
 let sending = false;
 let tries = 0;
+let edits = 0; // how often something was written here. An older answer of the server must not undo it
 let timer = 0;
 const sendIn = (ms) => {
   clearTimeout(timer);
@@ -74,17 +82,18 @@ async function send() {
   sending = true;
   clearTimeout(timer);
   try {
-    while (state.outbox.length) {
-      const { method, path, body } = state.outbox[0];
-      try {
-        await request(state.visitor, method, path, body);
-      } catch (error) {
-        if (error.later) throw error; // it stays in the outbox
-        if (error.status !== 404) toast(error.message); // the server will never take this one. A 404 means that it is gone already
+    do {
+      while (state.outbox.length) {
+        const [first] = state.outbox;
+        try {
+          await request(state.visitor, first.method, first.path, first.body);
+        } catch (error) {
+          if (error.later) throw error; // it stays in the outbox
+          if (error.status !== 404) toast(error.message); // the server will never take this one. A 404 means that it is gone already
+        }
+        if (state.outbox[0] === first) save({ outbox: state.outbox.slice(1) }); // if not, another notebook was opened meanwhile
       }
-      save({ outbox: state.outbox.slice(1) });
-    }
-    if (state.server !== 'awake') await pull(); // the first contact: from now on the server knows best
+    } while (state.server !== 'awake' && !(await pull())); // the first contact: from now on the server knows best
     show({ server: 'awake' });
     tries = 0;
   } catch (error) {
@@ -95,18 +104,26 @@ async function send() {
   }
 }
 
+/** Says whether the answer was still fresh when it arrived. */
 async function pull() {
-  const problems = await request(state.visitor, 'GET', '/problems');
-  if (!state.outbox.length && !bin) save({ problems });
+  const { visitor } = state;
+  const before = edits;
+  const problems = await request(visitor, 'GET', '/problems');
+  if (state.visitor !== visitor || state.outbox.length || edits !== before) return false;
+  if (!bin) save({ problems });
+  return true;
 }
 
 // Typing in a long field changes the same page many times a second. Those changes wait for each other and leave as one.
 function write(problems, call) {
+  edits++;
   const last = state.outbox.at(-1);
   const waiting = last?.method === 'PATCH' && call.method === 'PATCH' && last.path === call.path && !(sending && state.outbox.length === 1);
-  const outbox = waiting ? [...state.outbox.slice(0, -1), { ...last, body: { ...last.body, ...call.body } }] : [...state.outbox, call];
+  const outbox = waiting
+    ? [...state.outbox.slice(0, -1), { ...last, body: { ...last.body, ...call.body } }]
+    : [...state.outbox, { ...call, tab: TAB }];
   save({ problems, outbox });
-  sendIn(call.method === 'PATCH' ? 1200 : 0);
+  sendIn(call.method === 'PATCH' && !('share_id' in call.body) ? 1200 : 0); // a link has to work when it is opened, and stop when it is taken back
 }
 const change = (id, f) => state.problems.map((p) => (p.id === id ? f(p) : p));
 
@@ -116,6 +133,19 @@ export function toast(text, undo) {
   clearTimeout(toastTimer);
   show({ toast: { text, undo } });
   toastTimer = setTimeout(() => show({ toast: null }), undo ? 7000 : 4000);
+}
+
+/** Copying can be forbidden, or the browser doesn't know how. Then a short text is shown to copy by hand. */
+export async function copy(text, said) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(said);
+    return true;
+  } catch {
+    if (text.length < 300) prompt('Copy this', text);
+    else toast("Your browser doesn't let me copy that. Mark the text and copy it by hand.");
+    return false;
+  }
 }
 
 // Something deleted lies in the bin for seven seconds. Only then the server hears about it.
@@ -223,8 +253,8 @@ async function live(problem, job, body, done, place = job) {
   if (state.live[key]?.busy) return;
   const put = (part) => show({ live: { ...state.live, [key]: { ...state.live[key], ...part } } });
   put({ busy: true, since: Date.now(), text: '', error: '', question: body.question });
-  stops[key] = new AbortController();
-  const { signal } = stops[key];
+  const stop = (stops[key] = new AbortController());
+  const { signal } = stop;
   const onText = (text) => put({ text });
   const { type, title, difficulty, topic, statement, brief, solution, cost } = problem;
   const thoughts = problem.thoughts.slice(-60).map((t) => ({ text: t.raw_thought, kind: t.kind }));
@@ -246,13 +276,19 @@ async function live(problem, job, body, done, place = job) {
       if (!text) throw error;
       return { text };
     });
-    if (result.text) done(result);
+    if (result.text && !stop.forget) done(result);
     put({ busy: false, text: '', question: undefined });
   } catch (error) {
-    put({ busy: false, text: '', error: signal.aborted ? '' : error.message });
+    put(signal.aborted ? { busy: false, text: '', question: undefined } : { busy: false, text: '', error: error.message });
   }
 }
-export const stopAi = (id, job) => stops[`${id}/${job}`]?.abort();
+/** Ends an answer early. What is there already stays, unless nobody wants it any more. */
+export function stopAi(id, job, forget = false) {
+  const stop = stops[`${id}/${job}`];
+  if (!stop) return;
+  stop.forget = forget;
+  stop.abort();
+}
 
 // A talk belongs to the page. On an example or on somebody else's page it only lives as long as the tab.
 export const talkOf = (book, problem, field = 'chat') => (problem.example ? book.tried[`${problem.id}/${field}`] : problem[field]) || [];
@@ -364,10 +400,13 @@ export function share(problem, on) {
 }
 
 export function putIn(pages) {
-  const known = new Set(state.problems.map((p) => p.id));
+  // A page from a file gets a new number, so the second time only its words can tell that it is here already.
+  const sum = (p) => JSON.stringify([String(p.title).trim().slice(0, 120), list(p.thoughts).map((t) => String(t?.raw_thought).trim())]);
+  const known = new Set(state.problems.flatMap((p) => [p.id, sum(p)]));
   let n = 0;
-  for (const p of pages) {
-    if (!p?.title || known.has(p.id)) continue;
+  // from the oldest to the newest, because each new page is put on top
+  for (const p of [...pages].reverse()) {
+    if (!p?.title || known.has(p.id) || known.has(sum(p))) continue;
     const id = addProblem({ title: String(p.title), type: p.type || 'code' });
     for (const t of p.thoughts || []) addThought(id, String(t.raw_thought), t.kind, t.at);
     const fields = [
@@ -395,9 +434,55 @@ export async function forgetEverything() {
   save({ visitor: crypto.randomUUID(), problems: [], outbox: [] });
 }
 
+/* ---------- another notebook in the same browser ---------- */
+// There is no login, so the number of a notebook is the only key to it. Opening the private link of another one may not throw that key away.
+const keepOld = (old) => {
+  const before = [...state.before.filter((b) => b.visitor !== old.visitor), old].filter((b) => b.visitor !== state.visitor && b.problems.length);
+  show({ before });
+  try {
+    localStorage.setItem(BEFORE, JSON.stringify({ all: before }));
+  } catch {
+    /* full or private */
+  }
+};
+export function goBack(visitor) {
+  const next = state.before.find((b) => b.visitor === visitor);
+  if (!next) return;
+  empty();
+  const old = { visitor: state.visitor, problems: state.problems, outbox: state.outbox };
+  tries = 0;
+  save({ visitor, problems: list(next.problems).map(whole), outbox: list(next.outbox).map((c) => ({ ...c, tab: TAB })), server: 'waking', live: {} });
+  keepOld(old);
+  send();
+}
+
 export const link = () => `${location.origin}/#notebook=${state.visitor}`;
 
+if (another && list(saved.problems).length) {
+  keepOld({ visitor: saved.visitor, problems: list(saved.problems).map(whole), outbox: list(saved.outbox) });
+  toast('This is another notebook now. Yours is kept.', () => goBack(saved.visitor));
+}
 send();
+// Another tab wrote something. Both show the same notebook, so this one takes it over, unless it has changes of its own on the way.
+addEventListener('storage', (e) => {
+  if (e.key !== KEY || !e.newValue) return;
+  const there = read();
+  if (there.visitor !== state.visitor) {
+    // everything was deleted over there, or another notebook was opened
+    clearTimeout(binTimer);
+    bin = null;
+    edits++;
+    show({
+      visitor: there.visitor,
+      problems: list(there.problems).map(whole),
+      outbox: [],
+      live: {},
+      server: 'waking',
+      before: list(read(BEFORE).all)
+    });
+    send();
+  } else if (!state.outbox.length && !bin) show({ problems: list(there.problems).map(whole) });
+});
 addEventListener('online', () => {
   tries = 0;
   send();

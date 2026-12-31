@@ -39,9 +39,18 @@ export async function request(visitor, method, path, body) {
   return res.status === 204 ? null : res.json();
 }
 
+// iPhones know AbortSignal.any only since iOS 17.4.
+function either(a, b) {
+  if (AbortSignal.any) return AbortSignal.any([a, b]);
+  const both = new AbortController();
+  for (const s of [a, b]) s.addEventListener('abort', () => both.abort(s.reason), { once: true });
+  if (a.aborted || b.aborted) both.abort();
+  return both.signal;
+}
+
 /** Reads an answer of the AI while it is being written. `onText` gets everything so far. `stop` ends it early and keeps what is there. */
 export async function stream(visitor, path, body, onText, stop) {
-  const res = await call(visitor, 'POST', path, body, AbortSignal.any([stop, AbortSignal.timeout(120000)]));
+  const res = await call(visitor, 'POST', path, body, either(stop, AbortSignal.timeout(120000)));
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let text = '';
   try {

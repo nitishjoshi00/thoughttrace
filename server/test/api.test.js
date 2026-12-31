@@ -182,7 +182,11 @@ test('the AI explains a page, and says which model it was', async () => {
   });
   assert.deepEqual(
     [res.status, res.headers.get('x-answered-by'), (await res.text()).split('\n').at(-1)],
-    [200, 'test', 'Explain my page like that. Tell the story by its causes: what broke, and what that made me think of. If my idea has a name among professionals, tell me the name. after 2']
+    [
+      200,
+      'test',
+      'Explain my page like that. Tell the story by its causes: what broke, and what that made me think of. If my idea has a name among professionals, tell me the name. after 2'
+    ]
   );
   assert.match(asked.at(-1).content, /1\. one\n2\. \[question\] two/);
   assert.equal((await call('POST', '/ai/explain', { ...twoSum, thoughts: [] })).status, 400);
@@ -191,7 +195,7 @@ test('the AI explains a page, and says which model it was', async () => {
 
 test('the AI answers questions, also on an empty page', async () => {
   const res = await call('POST', '/ai/ask', { ...twoSum, thoughts: [], question: 'What is a hash map?', chat: [{ who: 'you', text: 'hi' }] });
-  assert.deepEqual([res.status, res.body], [200, 'What is a hash map? after 13'], 'five examples, the page, and the one line before');
+  assert.deepEqual([res.status, res.body], [200, 'What is a hash map? after 15'], 'six examples, the page, and the one line before');
   assert.match((await call('POST', '/ai/ask', { ...twoSum, thoughts: [], question: ' ' })).body.error, /question is missing/);
 });
 
@@ -569,6 +573,79 @@ test('the AI has its own limit, says so when it is down, and never passes off ha
   for (let i = 0; i < 40; i++) last = await call('POST', '/ai/ask', question).catch(() => null);
   assert.equal(last.status, 429);
   assert.equal((await call('GET', '/problems')).status, 200, 'the rest keeps working');
+});
+
+test('strangers do not share a limit, and new notebooks do not get around it', async () => {
+  ai.open = async () => ({ by: 'test', words: say('yes') });
+  const app = createApp({ db: createDb(pool), ai, aiPerHour: 2, aiPerAddress: 5 }).listen(0);
+  const ask = async (visitor, from) =>
+    (
+      await fetch(`http://localhost:${app.address().port}/ai/ask`, {
+        method: 'POST',
+        // the machine in front is the same for everybody, only Cloudflare knows who it is
+        headers: { 'content-type': 'application/json', 'x-visitor': visitor, 'x-forwarded-for': '10.0.0.1', 'cf-connecting-ip': from },
+        body: JSON.stringify({ ...twoSum, thoughts: [], question: 'q' })
+      })
+    ).status;
+  assert.deepEqual([await ask(me, '1.1.1.1'), await ask(me, '1.1.1.1'), await ask(me, '1.1.1.1')], [200, 200, 429], 'two for each notebook');
+  assert.equal(await ask(other, '2.2.2.2'), 200, 'somebody else somewhere else');
+  assert.equal(await ask(other, '1.1.1.1'), 200, 'a second person in the same office');
+  assert.equal(await ask(me, '3.3.3.3'), 429, 'the same notebook on the phone');
+  assert.deepEqual([await ask(randomUUID(), '1.1.1.1'), await ask(randomUUID(), '1.1.1.1')], [200, 429], 'a new notebook for each question');
+  app.close();
+});
+
+test('a provider that says nothing is given up, and the next one answers', async () => {
+  let stopped = false;
+  const make = (p) => ({
+    chat: {
+      completions: {
+        create: async () => {
+          if (p.name === 'fine')
+            return (async function* () {
+              yield { choices: [{ delta: { content: 'here' } }] };
+            })();
+          const silent = (async function* () {
+            await new Promise(() => {});
+            yield {};
+          })();
+          return Object.assign(silent, { controller: { abort: () => (stopped = true) } });
+        }
+      }
+    }
+  });
+  const two = createAi(
+    [
+      { name: 'silent', models: [{ model: 'a' }] },
+      { name: 'fine', models: [{ model: 'b' }] }
+    ],
+    make,
+    40
+  );
+  const answer = await two.open([{ role: 'user', content: 'hello' }]);
+  assert.deepEqual([answer.by, stopped, two.state().failing], ['b', true, { silent: 'no word came' }]);
+});
+
+test('a report that the mail service refuses does not hold up the others', async () => {
+  await pg.query('DELETE FROM reports');
+  const mails = [];
+  const mail = {
+    on: true,
+    send: async (m) => {
+      if (m.replyTo === 'a@b.c' || m.text.startsWith('never')) throw Object.assign(new Error('Resend answered 422'), { status: 422 });
+      mails.push(m.text.split('\n')[0]);
+    }
+  };
+  const app = createApp({ db: createDb(pool), ai, mail }).listen(0);
+  for (const body of [{ words: 'never' }, { words: 'strange address', mail: 'a@b.c' }, { words: 'a normal one' }])
+    await fetch(`http://localhost:${app.address().port}/reports`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: randomUUID(), ...body })
+    });
+  assert.deepEqual(mails, ['strange address', 'a normal one']);
+  await pg.query('DELETE FROM reports');
+  app.close();
 });
 
 test('which errors mean that the database is away', () => {

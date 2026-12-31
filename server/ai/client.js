@@ -2,10 +2,15 @@ const OpenAI = require('openai');
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
+const PATIENCE = 30 * 1000; // for the first word. The careful ones think for a while before they write
 const NOT_FOR_TALKING = /guard|safe|embed|whisper|tts|orpheus|vision|image|rerank|code-?only/i;
 
 // Asks one model after the other until one of them answers.
-function createAi(providers, makeClient = (p) => new OpenAI({ apiKey: p.key, baseURL: p.baseURL, timeout: 25000, maxRetries: 0 })) {
+function createAi(
+  providers,
+  makeClient = (p) => new OpenAI({ apiKey: p.key, baseURL: p.baseURL, timeout: 25000, maxRetries: 0 }),
+  patience = PATIENCE
+) {
   const sources = providers.map((p) => ({
     ...p,
     models: p.models.map((m) => ({ ...m, skipUntil: 0 })),
@@ -28,7 +33,15 @@ function createAi(providers, makeClient = (p) => new OpenAI({ apiKey: p.key, bas
     });
     const usage = {};
     const words = answerOnly(pieces(stream, usage));
-    const first = await words.next();
+    // Some accept the question and then never say anything. The timeout of the client ends with the first byte, so this one goes on.
+    let timer;
+    const silence = new Promise((_, no) => {
+      timer = setTimeout(() => {
+        stream.controller?.abort();
+        no(new Error('no word came'));
+      }, patience);
+    });
+    const first = await Promise.race([words.next(), silence]).finally(() => clearTimeout(timer));
     if (first.done) throw new Error('an empty answer');
     return {
       by: m.model,

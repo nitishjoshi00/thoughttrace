@@ -3,12 +3,11 @@ const { randomUUID } = require('node:crypto');
 const { CASES } = require('./checks');
 
 const base = process.argv[2] || 'http://localhost:3001';
-const visitor = randomUUID();
 
 async function ask({ job, page }) {
   const res = await fetch(`${base}/ai/${job}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-visitor': visitor },
+    headers: { 'content-type': 'application/json', 'x-visitor': randomUUID() },
     body: JSON.stringify(page),
     signal: AbortSignal.timeout(120000)
   });

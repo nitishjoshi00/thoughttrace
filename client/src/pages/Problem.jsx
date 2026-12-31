@@ -4,6 +4,7 @@ import { shared } from '../api';
 import {
   addThought,
   brief,
+  copy,
   editThought,
   NEW,
   remind,
@@ -12,12 +13,11 @@ import {
   review,
   share,
   shareLink,
-  toast,
   updateProblem
 } from '../notebook';
 import { EXAMPLES } from '../examples';
 import { TOPICS, typeOf, TYPES } from '../types';
-import { asks, asMarkdown, dueIn, fromText, isCut, kindOf, KINDS } from '../words';
+import { asks, asMarkdown, dueIn, fromText, isCut, kindOf, KINDS, pageOf } from '../words';
 import About from '../About';
 import Add from '../Add';
 import Ask from '../Ask';
@@ -39,10 +39,6 @@ const TABS = [
 /** The buttons above the title. */
 function Acts({ problem, mine, playing, setPlaying }) {
   const go = useNavigate();
-  const copy = async (text, words) => {
-    await navigator.clipboard.writeText(text);
-    toast(words);
-  };
   return (
     <>
       <div className="acts">
@@ -160,6 +156,37 @@ function Later({ problem }) {
   );
 }
 
+/** What came out of it. Open as soon as there is something in it, and then it stays as the reader leaves it, also while it is empty. */
+function Solution({ problem, mine, type, set }) {
+  const [open, setOpen] = useState(null);
+  return (
+    <details className="fold solution" open={open ?? !!problem.solution} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{type.result[0]}</summary>
+      <textarea
+        className={type.id === 'code' || type.id === 'review' ? 'code' : ''}
+        rows="4"
+        maxLength={8000}
+        spellCheck="false"
+        readOnly={!mine}
+        value={problem.solution || ''}
+        aria-label={type.result[0]}
+        placeholder={type.result[1]}
+        onChange={(e) => set({ solution: e.target.value })}
+      />
+      <label>
+        {type.result[2]}
+        <input
+          maxLength={200}
+          readOnly={!mine}
+          value={problem.cost || ''}
+          placeholder={type.result[3]}
+          onChange={(e) => set({ cost: e.target.value })}
+        />
+      </label>
+    </details>
+  );
+}
+
 /** One page: the notes, and beside them the AI. On an example or a shared page the notes can only be read. */
 function Page({ book, problem }) {
   const { state } = useLocation();
@@ -178,7 +205,8 @@ function Page({ book, problem }) {
     set({
       title: title.slice(0, 120),
       ...(statement && !problem.statement && { statement }),
-      ...(link && type.id === 'learn' && { type: 'code' }),
+      // a new page doesn't know yet what it is, so its first name may say it
+      ...(type.id === 'learn' && (link || problem.title === NEW) && { type: pageOf(text).type }),
       ...(problem.brief && !problem.statement && { brief: '' }) // it explained the old name
     });
   };
@@ -262,6 +290,7 @@ function Page({ book, problem }) {
                     value={t.raw_thought}
                     label="Change this thought"
                     max={1000}
+                    lines
                     onSave={(raw_thought) => editThought(problem.id, t, { raw_thought })}
                   />
                   <button type="button" className="x" aria-label={`Delete "${t.raw_thought}"`} onClick={() => removeThought(problem.id, t)}>
@@ -280,32 +309,7 @@ function Page({ book, problem }) {
           />
         )}
 
-        {(mine || problem.solution) && (
-          <details className="fold solution" open={!!problem.solution}>
-            <summary>{type.result[0]}</summary>
-            <textarea
-              className={type.id === 'code' || type.id === 'review' ? 'code' : ''}
-              rows="4"
-              maxLength={8000}
-              spellCheck="false"
-              readOnly={!mine}
-              value={problem.solution || ''}
-              aria-label={type.result[0]}
-              placeholder={type.result[1]}
-              onChange={(e) => set({ solution: e.target.value })}
-            />
-            <label>
-              {type.result[2]}
-              <input
-                maxLength={200}
-                readOnly={!mine}
-                value={problem.cost || ''}
-                placeholder={type.result[3]}
-                onChange={(e) => set({ cost: e.target.value })}
-              />
-            </label>
-          </details>
-        )}
+        {(mine || problem.solution) && <Solution problem={problem} mine={mine} type={type} set={set} />}
         {all > 1 && (
           <p className="later">
             <Icon name="send" /> Did you know this once, and now it's gone?{' '}
