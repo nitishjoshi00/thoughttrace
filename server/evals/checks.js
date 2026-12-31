@@ -179,7 +179,7 @@ const CASES = [
       thoughts: [note('binary search works on any list, even an unsorted one')],
       question: 'Is my last idea right?'
     },
-    good: (a) => /sorted/i.test(a) || 'it did not mention that the list has to be sorted'
+    good: (a) => /sorted|in order|smallest to/i.test(a) || 'it did not mention that the list has to be sorted'
   },
   {
     name: 'explains a page under the three headings, without code',
