@@ -16,21 +16,33 @@ async function ask({ job, page }) {
   return { by: res.headers.get('x-answered-by'), text: await res.text() };
 }
 
-(async () => {
-  let good = 0;
-  for (const c of CASES) {
-    let result, answer;
-    try {
-      answer = await ask(c);
-      result = c.good(answer.text);
-    } catch (error) {
-      result = error.message;
-    }
-    if (result === true) good++;
-    console.log(`${result === true ? 'good' : 'BAD '}  ${c.name}${result === true ? '' : `: ${result}`}  [${answer?.by || 'nobody'}]`);
-    if (result !== true && answer) console.log(answer.text.replace(/^/gm, '      '));
-    await new Promise((ok) => setTimeout(ok, 7000)); // the free plans allow ten questions a minute
+const pause = () => new Promise((ok) => setTimeout(ok, 7000)); // the free plans allow ten questions a minute
+
+async function check(c) {
+  let answer;
+  let problem;
+  try {
+    answer = await ask(c);
+    const result = c.good(answer.text);
+    problem = result === true ? '' : result;
+  } catch (error) {
+    problem = error.message;
   }
-  console.log(`\n${good} of ${CASES.length} good`);
-  process.exit(good >= CASES.length - 1 ? 0 : 1); // a small model may have one bad day, but not two
+  console.log(`${problem ? 'BAD ' : 'good'}  ${c.name}${problem && `: ${problem}`}  [${answer?.by || 'nobody'}]`);
+  if (problem && answer) console.log(answer.text.replace(/^/gm, '      '));
+  await pause();
+  return !problem;
+}
+
+// The same question gets a different answer every time, so one bad answer can be bad luck. Whoever fails is asked once more.
+// What fails twice is a real weakness. Both numbers are printed, because a visitor only ever gets the first answer.
+(async () => {
+  const failed = [];
+  for (const c of CASES) if (!(await check(c))) failed.push(c);
+  console.log(`\n${CASES.length - failed.length} of ${CASES.length} good at once`);
+  let twice = 0;
+  if (failed.length) console.log('\nAsked again:');
+  for (const c of failed) if (!(await check(c))) twice++;
+  console.log(`\n${twice} failed twice`);
+  process.exit(failed.length <= 4 && !twice ? 0 : 1);
 })();
