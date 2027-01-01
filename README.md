@@ -64,11 +64,14 @@ flowchart LR
 
 ```bash
 cd server
-npm test                # 29 tests: the whole API on a PostgreSQL inside Node, no database and no key needed
+npm test                # the whole API on a PostgreSQL inside Node, no database and no key needed
 npm run evals           # asks a running server 27 questions and checks the answers
 
 cd ../client
-npm test                # 29 tests: every example can be opened without a server, the pencil line, the guessed kinds
+npm test                # the offline notebook, the examples, the pencil line, the guessed kinds, the security headers
+
+cd ..
+python3 e2e/test_browser.py   # a real browser uses the whole app. How to start it is at the top of the file
 ```
 
 GitHub runs the tests after every push, visits the live site every day with one real question, and checks the quality of the answers once a week. Vercel visits the database every day as well, because GitHub stops scheduled jobs in a repository that has been quiet for 60 days.
@@ -89,11 +92,14 @@ npm install
 npm run dev
 ```
 
-The tables are created at the first request.
+The tables are created at the first request. Changes to them are numbered files in `server/db/migrations/`.
+
+How it is built and why: [docs/architecture.md](docs/architecture.md).
 
 | Setting | Where | What for |
 | --- | --- | --- |
 | `DATABASE_URL` | server | the PostgreSQL database |
+| `DATABASE_CA` | server, recommended | the certificate of the database provider. With it, the server makes sure that it talks to the real database |
 | `GROQ_API_KEY` | server | the first AI provider, from console.groq.com |
 | `RESEND_API_KEY` | server | mails the reports from "Did you break the app?", from resend.com. Without it they wait in the table `reports` |
 | `REPORT_TO` | server | where the reports go. It has to be the address of the Resend account |

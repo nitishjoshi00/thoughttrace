@@ -19,9 +19,9 @@ Done:
 
 Still to do, in this order:
 
-- [ ] All browser tests green (`python3 e2e/test_browser.py`, how to start them is at the top of the file)
-- [ ] Run them on GitHub: a job `browser` in `.github/workflows/ci.yml`
-- [ ] README: number of tests, the setting `DATABASE_CA`, the new files. And `docs/architecture.md` with the questions an interviewer asks
+- [x] All browser tests green (`python3 e2e/test_browser.py`, how to start them is at the top of the file)
+- [x] They run on GitHub too: the job `browser` in `.github/workflows/ci.yml`
+- [x] README, and `docs/architecture.md` with the questions an interviewer asks
 - [ ] Merge `code-review` into `main`. Vercel and Render then put it live by themselves. Look at the live page and at /health after that
 
 Only Nitish can do this: download the certificate at Supabase (Project Settings, Database, SSL Configuration) and put its text into the setting `DATABASE_CA` of the server at Render.
