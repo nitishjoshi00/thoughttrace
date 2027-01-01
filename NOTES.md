@@ -1,27 +1,51 @@
 # Notes: what to do next
 
-Written on 31 December 2026. Start here when work goes on.
+Start here when work goes on. Say: "read NOTES.md in ThoughtTrace and continue".
 
-## Fixed on that day
+## Code review, started on 1 January 2027, on the branch `code-review`
+
+The plan: audit and refactor, security, performance, automated tests. The look of the page doesn't change.
+
+Done:
+
+- [x] Lost draft: changes that a closed tab left behind were sent again at every start, and could overwrite newer ones (`client/src/notebook.js`)
+- [x] Migrations run once (`server/db/migrate.js`, `server/db/migrations/`). Before, the whole schema ran after every wake-up and locked both tables
+- [x] Security headers in `client/vercel.json`, no pictures in answers of the AI (`client/src/Markdown.jsx`), a limit for what one address may write (`server/budget.js`), `/providers` asks each provider once however many ask (`server/once.js`)
+- [x] The certificate of the database is checked as soon as `DATABASE_CA` is set
+- [x] A notebook with more than 200 pages arrives whole. A talk of 60 long messages can be saved
+- [x] The server finishes its answers before a new version replaces it
+- [x] The first screen loads 18% less code
+- [x] Tests for the offline notebook, the limits, the migrations, the headers. Browser tests in `e2e/`
+
+Still to do, in this order:
+
+- [ ] All browser tests green (`python3 e2e/test_browser.py`, how to start them is at the top of the file)
+- [ ] Run them on GitHub: a job `browser` in `.github/workflows/ci.yml`
+- [ ] README: number of tests, the setting `DATABASE_CA`, the new files. And `docs/architecture.md` with the questions an interviewer asks
+- [ ] Merge `code-review` into `main`. Vercel and Render then put it live by themselves. Look at the live page and at /health after that
+
+Only Nitish can do this: download the certificate at Supabase (Project Settings, Database, SSL Configuration) and put its text into the setting `DATABASE_CA` of the server at Render.
+
+## Written on 31 December 2026
+
+### Fixed on that day
 
 Fourteen bugs, each one acted out in a browser before and after. The commit message lists them. The important ones: all visitors shared one limit for the AI, a private link threw away your own notebook, and two tabs overwrote each other.
 
-## Do first
+### Do first
 
 1. Let five people use it on a real problem of their own. Say nothing, and write down where they get stuck. No new features before that.
 2. Try it on a real iPhone and a real Android phone: speaking a thought, the interview out loud, sharing a link. Speech was never tested, only read. On Android, Chrome may write a spoken thought twice.
 3. Read the result of the "AI quality" workflow under Actions. It has three new questions that are wrong on purpose.
 
-## Known, and not fixed
+### Known, and not fixed
 
 - The free server sleeps. The first visitor after a quiet quarter of an hour waits up to a minute for the AI. Writing works at once.
 - Two devices that change the same field of a page at the same moment overwrite each other.
-- The server sends the 200 newest pages. Older ones are stored but not shown.
 - The offline part keeps the files of old versions, about half a megabyte for each update.
 - Pages from a backup get today's date.
 - The branch `tmp-limit-check` was only for a test and can be deleted.
 
-## Ideas
+### Ideas
 
 - A sound or a light when the AI is really asleep, with the seconds counting down.
-- Tests for `client/src/notebook.js`. The browser checks of that day are not in the repository yet.

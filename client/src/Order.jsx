@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import ReactMarkdown from 'react-markdown';
 import { copy, explain, stopAi, writeUp } from './notebook';
 import { typeOf } from './types';
 import Explanation from './Explanation';
 import Working from './Working';
+import Markdown from './Markdown';
 
 /** The page as something you can use: an interview answer, a bug report, a decision record. */
 function WriteUp({ book, problem }) {
@@ -17,7 +17,7 @@ function WriteUp({ book, problem }) {
       {text ? (
         <>
           <div className="sheet">
-            <ReactMarkdown>{text}</ReactMarkdown>
+            <Markdown>{text}</Markdown>
           </div>
           {!live.busy && (
             <p className="again">

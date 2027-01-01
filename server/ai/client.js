@@ -1,4 +1,5 @@
 const OpenAI = require('openai');
+const { once } = require('../once');
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -101,9 +102,7 @@ function createAi(
   }
 
   // Asks every provider one small question, so that we know about a dead backup before we need it. Kept for six hours, because it costs answers.
-  let report = { at: 0 };
-  async function check() {
-    if (Date.now() - report.at < 6 * HOUR) return report.body;
+  const check = once(async () => {
     const body = {};
     for (const source of sources) {
       const begin = Date.now();
@@ -117,9 +116,8 @@ function createAi(
       }
       answering = before;
     }
-    report = { at: Date.now(), body };
     return body;
-  }
+  }, 6 * HOUR);
 
   return {
     open,

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
 import { Tell } from './Broke';
 import { clearTalk, interview, markOf, showInterview, stopAi, talkOf, written } from './notebook';
 import useVoice, { canListen } from './useVoice';
 import Icon from './Icon';
 import Working from './Working';
+import Markdown from './Markdown';
 
 const QUESTIONS = 4;
 
@@ -89,11 +89,11 @@ export default function Interview({ book, problem }) {
                   </svg>
                 </p>
               )}
-              <ReactMarkdown>{m.text.replace(/^.*Mark:.*\n?/i, '')}</ReactMarkdown>
+              <Markdown>{m.text.replace(/^.*Mark:.*\n?/i, '')}</Markdown>
             </div>
           ) : (
             <div key={i} className={`says ${m.who}`}>
-              {m.who === 'ai' ? <ReactMarkdown>{m.text}</ReactMarkdown> : <p>{m.text}</p>}
+              {m.who === 'ai' ? <Markdown>{m.text}</Markdown> : <p>{m.text}</p>}
             </div>
           )
         )}
@@ -105,7 +105,7 @@ export default function Interview({ book, problem }) {
         {live.busy && !live.text && <Working server={book.server} since={live.since} stop={stop} />}
         {live.busy && live.text && (
           <div className="says ai writing">
-            <ReactMarkdown>{live.text}</ReactMarkdown>
+            <Markdown>{live.text}</Markdown>
           </div>
         )}
         {live.error && (

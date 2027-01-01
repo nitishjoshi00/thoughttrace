@@ -1,4 +1,5 @@
--- Runs at the first query after every start. Each line can run again without changing anything.
+-- Everything up to January 2027. Until then this file ran after every start, so each line can run on a database that has it all already.
+-- From now on a file in this folder runs once. To change a table, add a new file: 002_what_it_does.sql. Never change an old one.
 CREATE TABLE IF NOT EXISTS problems (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL,

@@ -1,6 +1,9 @@
 const express = require('express');
 const { HttpError, uuid, uuidParam, text, maybeText, type, difficulty } = require('../http');
 
+const AT_ONCE = 200;
+const MOST_PAGES = 2000;
+
 // A talk is a list of messages. An answer of the AI also knows its number in ai_calls, how it was rated, and which older pages it was given.
 const talk = (v, name) => {
   if (!Array.isArray(v) || v.length > 60) throw new HttpError(400, `${name} has 60 messages at most`);
@@ -44,34 +47,45 @@ module.exports = (db) => {
   const router = express.Router();
   router.param('id', uuidParam);
 
-  // The whole notebook in one request, each problem with its thoughts in the order they came.
+  // The notebook, each problem with its thoughts in the order they came. The newest 200 first, and `x-more` says that there are others.
+  // The next request names the last one it got. That stays right while new pages are written, which counting ("skip 200") would not.
   router.get('/', async (req, res) => {
+    const last = req.query.after ? uuid(req.query.after) : null;
     const { rows } = await db.query(
-      `SELECT p.id, p.title, p.difficulty, p.topic, p.type, p.reconstruction, p.writeup, p.interview, p.share_id, p.statement, p.brief, p.solution, p.cost, p.pinned, p.chat, p.review_at, p.review_step, p.created_at,
-              COALESCE(json_agg(json_build_object('id', t.id, 'raw_thought', t.raw_thought, 'kind', t.kind, 'at', t.created_at) ORDER BY t.created_at, t.id) FILTER (WHERE t.id IS NOT NULL), '[]') AS thoughts
-         FROM problems p LEFT JOIN thoughts t ON t.problem_id = p.id
-        WHERE p.visitor = $1 GROUP BY p.id ORDER BY p.created_at DESC LIMIT 200`,
-      [req.visitor]
+      `SELECT p.id, p.title, p.difficulty, p.topic, p.type, p.reconstruction, p.writeup, p.interview, p.share_id, p.statement, p.brief, p.solution, p.cost, p.pinned, p.chat, p.review_at, p.review_step, p.created_at, t.thoughts
+         FROM (SELECT * FROM problems
+                WHERE visitor = $1 AND ($2::uuid IS NULL OR (created_at, id) < (SELECT created_at, id FROM problems WHERE id = $2 AND visitor = $1))
+                ORDER BY created_at DESC, id DESC LIMIT $3) p
+         CROSS JOIN LATERAL (
+              SELECT COALESCE(json_agg(json_build_object('id', id, 'raw_thought', raw_thought, 'kind', kind, 'at', created_at) ORDER BY created_at, id), '[]') AS thoughts
+                FROM thoughts WHERE problem_id = p.id) t
+        ORDER BY p.created_at DESC, p.id DESC`,
+      [req.visitor, last, AT_ONCE + 1] // one more than we send, to see if there is one
     );
-    res.json(rows);
+    if (rows.length > AT_ONCE) res.set('x-more', 'yes');
+    res.json(rows.slice(0, AT_ONCE));
   });
 
   // The browser chooses the id. If the answer gets lost and it sends the same problem again, there is still only one.
   router.post('/', async (req, res) => {
     const { title, topic } = req.body || {};
     const { rows } = await db.query(
-      `INSERT INTO problems (id, title, difficulty, topic, visitor, type) VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (id) DO NOTHING RETURNING id`,
+      `WITH room AS (SELECT count(*) < $7 AS free FROM problems WHERE visitor = $5),
+            put AS (INSERT INTO problems (id, title, difficulty, topic, visitor, type) SELECT $1, $2, $3, $4, $5, $6 FROM room WHERE free
+                    ON CONFLICT (id) DO NOTHING RETURNING id)
+       SELECT EXISTS (SELECT 1 FROM put) AS added, EXISTS (SELECT 1 FROM problems WHERE id = $1 AND visitor = $5) AS there`,
       [
         uuid(req.body?.id),
         text(title, 'The title', 120),
         difficulty(req.body?.difficulty),
         text(topic, 'The topic', 60),
         req.visitor,
-        type(req.body?.type)
+        type(req.body?.type),
+        MOST_PAGES
       ]
     );
-    res.status(rows.length ? 201 : 200).json({ id: req.body.id });
+    if (!rows[0].added && !rows[0].there) throw new HttpError(409, `A notebook has room for ${MOST_PAGES} pages. Delete some old ones first`);
+    res.status(rows[0].added ? 201 : 200).json({ id: req.body.id });
   });
 
   // Everything of this visitor, for good. The counted answers stay, but they no longer say whose they were.

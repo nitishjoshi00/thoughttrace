@@ -1,4 +1,4 @@
-import ReactMarkdown from 'react-markdown';
+import Markdown from './Markdown';
 
 const KIND = [
   [/flow/i, 'flow'],
@@ -21,13 +21,13 @@ export default function Explanation({ text }) {
   if (!parts.length)
     return (
       <div className="sheet">
-        <ReactMarkdown>{text}</ReactMarkdown>
+        <Markdown>{text}</Markdown>
       </div>
     );
   return parts.map(({ head, body }) => (
     <section key={head} className={`sheet ${kind(head)}`}>
       <h3>{head}</h3>
-      <ReactMarkdown>{body}</ReactMarkdown>
+      <Markdown>{body}</Markdown>
     </section>
   ));
 }

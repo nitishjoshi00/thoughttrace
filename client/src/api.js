@@ -1,5 +1,5 @@
 // The only file that knows the server.
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const BASE = import.meta.env?.VITE_API_URL || 'http://localhost:3001'; // the tests run without Vite, and there is no env
 
 export class ApiError extends Error {
   constructor(message, status, data) {
@@ -37,6 +37,17 @@ async function call(visitor, method, path, body, signal) {
 export async function request(visitor, method, path, body) {
   const res = await call(visitor, method, path, body, AbortSignal.timeout(75000));
   return res.status === 204 ? null : res.json();
+}
+
+/** All pages of a notebook. The server sends 200 at a time and says if there are more. */
+export async function notebook(visitor) {
+  const all = [];
+  for (;;) {
+    const from = all.length ? `?after=${all.at(-1).id}` : '';
+    const res = await call(visitor, 'GET', `/problems${from}`, undefined, AbortSignal.timeout(75000));
+    all.push(...(await res.json()));
+    if (!res.headers.get('x-more')) return all;
+  }
 }
 
 // iPhones know AbortSignal.any only since iOS 17.4.

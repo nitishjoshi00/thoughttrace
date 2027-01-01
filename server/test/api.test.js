@@ -2,26 +2,19 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { PGlite } = require('@electric-sql/pglite');
 const createApp = require('../app');
-const { createDb, isDown } = require('../db');
+const { createDb, isDown, sslFor } = require('../db');
+const { migrate, read } = require('../db/migrate');
+const { once } = require('../once');
+const { database } = require('./database');
 const { createAi } = require('../ai/client');
 const prompt = require('../ai/prompt');
 
-let pg,
-  server,
-  url,
-  ai,
-  asked,
-  away = false;
+const pool = database();
+const { pg } = pool;
+let server, url, ai, asked;
 const me = randomUUID(),
   other = randomUUID();
-const pool = {
-  // the real thing, with a plug that can be pulled
-  exec: (sql) => (away ? gone() : pg.exec(sql)),
-  query: (sql, values) => (away ? gone() : pg.query(sql, values))
-};
-const gone = () => Promise.reject(Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }));
 
 const call = async (method, path, body, visitor = me) => {
   const res = await fetch(url + path, {
@@ -55,7 +48,6 @@ const think = async (problem, raw_thought, visitor) => {
 };
 
 before(async () => {
-  pg = new PGlite();
   // Answers with what it was asked, so that the tests can see what a model would see.
   ai = { open: async (talk) => ({ by: 'test', words: say(talk.at(-1).content.split('\n\n(This is about')[0], ' after ', String(talk.length - 2)) }) };
   server = createApp({
@@ -71,7 +63,7 @@ after(async () => {
   await pg.close();
 });
 beforeEach(() => {
-  away = false;
+  pool.away = false;
 });
 
 test('a problem with its thoughts: write, read, change, delete', async () => {
@@ -389,9 +381,9 @@ test('a report is saved first and mailed second, and one that could not leave wa
   assert.equal((await call('GET', '/health')).body.mail, 'no key');
   // and while the database is away, the mail alone will do
   const second = createApp({ db: createDb(pool), ai, mail }).listen(0);
-  away = true;
+  pool.away = true;
   assert.equal((await report({ words: 'the database is gone' }, `http://localhost:${second.address().port}`)).status, 204);
-  away = false;
+  pool.away = false;
   assert.equal(mails.at(-1).text.split('\n')[0], 'the database is gone');
   app.close();
   second.close();
@@ -408,34 +400,34 @@ test('somebody can take everything back at once', async () => {
 });
 
 test('while the database is away: a 503 that says so, the AI still works, and it recovers by itself', async () => {
-  away = true;
+  pool.away = true;
   assert.equal((await call('GET', '/health')).body.database, 'down');
   const res = await call('GET', '/problems');
   assert.deepEqual([res.status, res.body.code], [503, 'DATABASE_DOWN']);
   assert.equal((await call('POST', '/ai/explain', { ...twoSum, thoughts: [note('one')] })).status, 200);
-  away = false;
+  pool.away = false;
   assert.equal((await call('GET', '/health')).body.database, 'up');
   assert.equal((await call('GET', '/problems')).status, 200);
 });
 
 test('a server that starts while the database is away creates the tables later', async () => {
-  const fresh = new PGlite();
-  let off = true;
-  const db = createDb({ exec: (s) => (off ? gone() : fresh.exec(s)), query: (s, v) => (off ? gone() : fresh.query(s, v)) });
+  const fresh = database();
+  fresh.away = true;
+  const db = createDb(fresh);
   assert.equal(await db.isUp(), false);
-  off = false;
+  fresh.away = false;
   assert.equal(await db.isUp(), true);
-  await fresh.close();
+  await db.end();
 });
 
 test('tables from the first version keep their rows', async () => {
-  const old = new PGlite();
-  await old.exec(`CREATE TABLE problems (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), title TEXT NOT NULL, difficulty TEXT, topic TEXT, reconstruction TEXT, created_at TIMESTAMPTZ DEFAULT now());
+  const old = database();
+  await old.query(`CREATE TABLE problems (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), title TEXT NOT NULL, difficulty TEXT, topic TEXT, reconstruction TEXT, created_at TIMESTAMPTZ DEFAULT now());
     CREATE TABLE thoughts (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), problem_id UUID REFERENCES problems(id), raw_thought TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
     INSERT INTO problems (title) VALUES ('from May');`);
   const db = createDb(old);
   assert.deepEqual((await db.query('SELECT title, visitor FROM problems')).rows, [{ title: 'from May', visitor: null }]);
-  await old.close();
+  await old.end();
 });
 
 test('providers fail in different ways, and the next one answers', async () => {
