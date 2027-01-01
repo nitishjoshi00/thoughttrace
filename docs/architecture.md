@@ -38,8 +38,8 @@ Each change is a numbered file in `server/db/migrations/` and runs once. Its nam
 **Why does the next page of a list start with an id and not with a number?**
 "Skip the first 200" goes wrong when a new page is written in between: everything moves by one, and one page comes twice. "After this one" stays right. See `GET /problems` in `server/routes/problems.js`.
 
-**Tell me about a bug that you are proud to have found.**
-If a tab was closed before its last change had been sent, the next tab sent it. But it never crossed it off in the browser. So the change went out again at every start, and one day an old draft could overwrite a newer text. It came to light when I wrote the first tests for the offline part, because one of them counted a request too many.
+**Tell me about a bug that a test brought to light.**
+If a tab was closed before its last change had been sent, the next tab sent it. But it never crossed it off in the browser. So the change went out again at every start, and one day an old draft could overwrite a newer text. The offline part had no tests until January 2027. The first ones counted the requests, and one counted too many.
 
 **What would you do differently with ten times the users?**
 Move the limits into Redis and run two servers. Give a page a version number, so that two devices that change the same field get a question and not a silent overwrite. Search older pages with embeddings, because today "complement" and "what I still need" don't find each other.
