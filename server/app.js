@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const { ipKeyGenerator, rateLimit } = require('express-rate-limit');
+const { budget } = require('./budget');
 const { HttpError, visitor, onError } = require('./http');
 
 // Who is asking? Render has several machines in front of the app, and req.ip is the address of one of them. Counting by that,
@@ -9,12 +10,13 @@ const { HttpError, visitor, onError } = require('./http');
 const address = (req) => ipKeyGenerator(req.get('cf-connecting-ip') || req.ip);
 
 // The database and the AI come from outside, so the tests can hand in a small database and an AI that answers at once.
-function createApp({ db, ai, mail = { on: false }, origins = [], aiPerHour = 30, aiPerAddress = aiPerHour * 6 }) {
+function createApp({ db, ai, mail = { on: false }, origins = [], aiPerHour = 30, aiPerAddress = aiPerHour * 6, bytesPerDay = 50e6 }) {
   const app = express();
   app.set('trust proxy', 1);
   app.use(helmet());
-  app.use(cors({ origin: origins.length ? origins : '*', exposedHeaders: ['x-answer', 'x-answered-by', 'x-looked-at'] }));
-  app.use(express.json({ limit: '256kb' }));
+  app.use(cors({ origin: origins.length ? origins : '*', exposedHeaders: ['x-answer', 'x-answered-by', 'x-looked-at', 'x-more'] }));
+  // a talk of 60 long messages is the biggest thing that a page sends
+  app.use(express.json({ limit: '512kb', verify: (req, res, body) => (req.size = body.length) }));
   app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
@@ -59,7 +61,7 @@ function createApp({ db, ai, mail = { on: false }, origins = [], aiPerHour = 30,
   app.use(reports.router);
   reports.mailOut(); // what is still waiting from before the restart
   app.use(require('./routes/open')(db));
-  app.use('/problems', visitor, require('./routes/problems')(db));
+  app.use('/problems', visitor, budget({ bytes: bytesPerDay, ms: 24 * 60 * 60 * 1000, key: address }), require('./routes/problems')(db));
   app.use('/problems', visitor, require('./routes/thoughts')(db));
   app.use('/ai', visitor, limits, require('./routes/ai')(db, ai));
 

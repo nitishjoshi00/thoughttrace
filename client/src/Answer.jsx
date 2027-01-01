@@ -1,12 +1,12 @@
-import ReactMarkdown from 'react-markdown';
 import { parts } from './words';
+import Markdown from './Markdown';
 
 /** What the AI said, part by part: the answer, a small example, the way there, and one question back.
     While it is still writing, half a label can stand at the end. That is not for reading, so it is left out. */
 export default function Answer({ text, live }) {
   const words = live ? text.replace(/(^|\n)[A-Z][A-Z ]{0,9}$/, '') : text;
   const list = parts(words);
-  if (!list.length) return <ReactMarkdown>{words}</ReactMarkdown>;
+  if (!list.length) return <Markdown>{words}</Markdown>;
   return list.map(({ name, text: part }, i) => (
     <section key={name + i} className={`part ${name}`}>
       {name === 'example' && <h3>For example</h3>}
@@ -21,7 +21,7 @@ export default function Answer({ text, live }) {
             ))}
         </ol>
       ) : (
-        <ReactMarkdown>{part}</ReactMarkdown>
+        <Markdown>{part}</Markdown>
       )}
     </section>
   ));

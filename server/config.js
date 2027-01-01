@@ -1,5 +1,5 @@
 // Everything that differs between my laptop, the tests and Render lives here.
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 // Free models come and go. In December 2026 the model this app was built on had left the catalogue and its key was refused,
 // and nobody had noticed. So there are several providers, each with a few models. They all speak the OpenAI format,
@@ -53,7 +53,8 @@ module.exports = {
   // Where the reports go. The key is missing on my laptop, then they only go into the database.
   mail: { key: process.env.RESEND_API_KEY, to: process.env.REPORT_TO || 'nitish.joshi.dev@gmail.com' },
   port: process.env.PORT || 3001,
-  databaseUrl: process.env.DATABASE_URL,
+  // The certificate comes from the settings of the database at Supabase. In one line, \\n stands for a new line.
+  database: { url: process.env.DATABASE_URL, ca: process.env.DATABASE_CA?.replaceAll('\\n', '\n') },
   // Comma separated. Empty means that every website may call the API.
   origins: (process.env.CORS_ORIGIN || '')
     .split(',')

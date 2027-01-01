@@ -1,0 +1,274 @@
+"""A real browser uses the whole app. Each check is something that was broken once, or that nobody would notice until it hurts.
+
+    cd client && VITE_API_URL=http://localhost:3001 npm run build && cd ..
+    node e2e/servers.js &
+    python3 e2e/test_browser.py            or with a word, to run only the checks with that word in their name
+"""
+import json
+import os
+import sys
+import urllib.request
+
+from playwright.sync_api import sync_playwright
+
+PAGE, API = 'http://localhost:4173', 'http://localhost:3001'
+FINE = dict(down=False, db=True, slow=0, first=250, word=15)
+CHECKS = []
+
+
+def check(f):
+    CHECKS.append(f)
+    return f
+
+
+def weather(**changes):
+    urllib.request.urlopen(urllib.request.Request(f'{API}/__', json.dumps(changes).encode())).read()
+
+
+class Visitor:
+    """Somebody with a browser of their own. Collects everything that goes wrong on their pages."""
+
+    def __init__(self, browser, **how):
+        how = {'viewport': {'width': 1280, 'height': 800}, **how}
+        self.context = browser.new_context(service_workers='block', **how)
+        self.wrong, self.asked = [], []
+        self.page = self.tab()
+
+    def tab(self):
+        page = self.context.new_page()
+        page.set_default_timeout(8000)
+        page.on('pageerror', lambda e: self.wrong.append(str(e)[:200]))
+        page.on('console', lambda m: self.wrong.append(m.text[:200]) if 'Content Security Policy' in m.text else None)
+        page.on('request', lambda r: self.asked.append(r.url))
+        return page
+
+    def write(self, title='Two pointers', thoughts=('one', 'two')):
+        """Opens a page with a title and some thoughts, and waits until the server has all of it."""
+        page = self.page
+        page.goto(PAGE)
+        page.fill('#start', title)
+        page.click('.start .btn')
+        page.wait_for_url('**/problem/**')
+        for thought in thoughts:
+            page.fill('#thought', thought)
+            page.press('#thought', 'Enter')
+            page.wait_for_timeout(60)
+        self.sent()
+        return page
+
+    def sent(self):
+        self.page.wait_for_function("JSON.parse(localStorage['tt-notebook']).outbox.length === 0")
+
+    def saved(self, what):
+        return self.page.evaluate(f"JSON.parse(localStorage['tt-notebook']).{what}")
+
+
+@check
+def every_page_opens_without_an_error(new):
+    for how in (dict(viewport={'width': 360, 'height': 740}, has_touch=True, is_mobile=True), {}):
+        me = new(**how)
+        for path in ('', 'how', 'built', 'product', 'review', 'overview', 'example/moon', 'example/whatsapp', 'example/slow-orders', 'no-such-page'):
+            me.page.goto(f'{PAGE}/{path}')
+            me.page.wait_for_timeout(500)
+            assert len(me.page.inner_text('#root')) > 100, f'/{path} is empty'
+            wide = me.page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+            assert wide <= 0, f'/{path} is {wide} pixels too wide'
+
+
+@check
+def an_answer_of_the_ai_appears_and_its_picture_is_never_loaded(new):
+    me = new()
+    page = me.write()
+    page.fill('.ask textarea', 'is that right?')
+    page.press('.ask textarea', 'Enter')
+    page.wait_for_selector('.says.ai:not(.writing)')
+    assert 'that is right' in page.inner_text('.panel')
+    assert page.locator('.panel img').count() == 0
+    assert not [url for url in me.asked if 'spy.example' in url]
+
+
+@check
+def a_failure_of_the_ai_is_shown(new):
+    page = new().write()
+    page.click('.tab-explain')
+    page.click('text=Put it in order')
+    page.wait_for_selector('text=Explain it again')
+    weather(down=True)
+    page.click('text=Explain it again')
+    page.wait_for_selector('.panel .wrong')
+
+
+@check
+def stop_puts_the_question_back(new):
+    page = new().write()
+    weather(first=3000)
+    page.fill('.ask textarea', 'my long question')
+    page.press('.ask textarea', 'Enter')
+    page.wait_for_timeout(400)
+    page.click('.panel >> text=Stop')
+    page.wait_for_timeout(400)
+    assert page.input_value('.ask textarea') == 'my long question'
+
+
+@check
+def an_interview_ends_when_somebody_ends_it(new):
+    page = new().write()
+    weather(first=1500)
+    page.click('.tab-interview')
+    page.click('text=Start the interview')
+    page.wait_for_timeout(400)
+    page.click('text=End it')
+    page.wait_for_timeout(2200)
+    assert page.locator('text=Start the interview').count() == 1
+
+
+@check
+def two_tabs_keep_the_thoughts_of_both(new):
+    me = new()
+    first = me.write('Two tabs')
+    second = me.tab()
+    second.goto(first.url)
+    second.wait_for_timeout(700)
+    weather(db=False)
+    for page, words in ((first, 'from the first tab'), (second, 'from the second tab')):
+        page.fill('#thought', words)
+        page.press('#thought', 'Enter')
+        page.wait_for_timeout(300)
+    first.close()
+    second.close()
+    weather(db=True)
+    later = me.tab()
+    later.goto(second.url if second.url != 'about:blank' else PAGE)
+    later.wait_for_timeout(2500)
+    notes = later.inner_text('.trace')
+    assert 'first tab' in notes and 'second tab' in notes, notes
+
+
+@check
+def an_unsent_draft_of_a_closed_tab_does_not_come_back(new):
+    me = new()
+    page = me.write()
+    page.click('.solution summary')
+    weather(db=False)
+    page.fill('.solution textarea', 'the old draft')
+    page.wait_for_timeout(1500)
+    where = page.url
+    page.close()
+    weather(db=True)
+    for words in ('the new one', None):  # the next day, and the day after
+        me.page = page = me.tab()
+        page.goto(where)
+        page.wait_for_selector('.solution')
+        me.sent()
+        page.wait_for_timeout(600)
+        if words:
+            if not page.locator('.solution textarea').is_visible():
+                page.click('.solution summary')
+            page.fill('.solution textarea', words)
+            page.wait_for_timeout(1500)
+            me.sent()
+            page.close()
+    assert me.saved('problems[0].solution') == 'the new one', me.saved('problems[0].solution')
+
+
+@check
+def a_slow_answer_of_the_server_does_not_wipe_out_a_new_thought(new):
+    me = new()
+    page = me.write()
+    weather(slow=1500)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(200)
+    page.fill('#thought', 'quick one')
+    page.press('#thought', 'Enter')
+    page.wait_for_timeout(2600)
+    assert 'quick one' in page.inner_text('.trace')
+
+
+@check
+def a_private_link_keeps_the_own_notebook(new):
+    me = new()
+    page = me.write('My own page')
+    mine = me.saved('visitor')
+    page.goto('about:blank')
+    page.goto(f'{PAGE}/#notebook=11111111-1111-4111-8111-111111111111')
+    page.wait_for_timeout(1000)
+    assert page.evaluate('id => JSON.stringify(localStorage).includes(id)', mine)
+
+
+@check
+def a_shared_page_can_be_read_until_it_is_taken_back(new):
+    me = new(permissions=['clipboard-read', 'clipboard-write'])
+    page = me.write('Shared with you')
+    page.click('.acts >> text=Share')
+    page.wait_for_timeout(600)
+    page.click('text=Copy the link')
+    link = page.evaluate('navigator.clipboard.readText()')
+    guest = new().page
+    guest.goto(link)
+    guest.wait_for_selector('text=Shared with you')
+    page.click('text=Stop sharing')
+    page.wait_for_timeout(1600)
+    guest.reload()
+    guest.wait_for_selector("text=can't be opened")
+
+
+@check
+def delete_everything_is_not_undone_by_another_tab(new):
+    me = new()
+    page = me.write('Secret page')
+    other = me.tab()
+    other.goto(page.url)
+    other.wait_for_timeout(600)
+    page.goto(f'{PAGE}/overview')
+    page.click('text=Delete everything')
+    page.click('text=Delete it all')
+    page.wait_for_timeout(700)
+    other.goto(PAGE)
+    other.wait_for_timeout(900)
+    assert 'Secret page' not in other.evaluate('JSON.stringify(localStorage)')
+
+
+@check
+def the_same_backup_twice_doubles_nothing(new):
+    me = new()
+    me.write('Imported page')
+    backup = json.dumps(me.saved('problems')).encode()
+    other = new()
+    for _ in range(2):
+        other.page.goto(f'{PAGE}/overview')
+        other.page.set_input_files('input[type=file]', {'name': 'a.json', 'mimeType': 'application/json', 'buffer': backup})
+        other.page.wait_for_timeout(800)
+    assert other.saved('problems.length') == 1
+
+
+def run(only=''):
+    failed = 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.environ.get('CHROME'), args=['--no-sandbox'])
+        for f in CHECKS:
+            name = f.__name__.replace('_', ' ')
+            if only not in name:
+                continue
+            weather(**FINE)
+            visitors = []
+
+            def new(**how):
+                visitors.append(Visitor(browser, **how))
+                return visitors[-1]
+
+            try:
+                f(new)
+                wrong = [w for v in visitors for w in v.wrong]
+                assert not wrong, f'errors on the page: {wrong[:3]}'
+                print('ok    ', name, flush=True)
+            except Exception as e:
+                failed += 1
+                print('FAILED', name, '\n      ', str(e).replace('\n', ' ')[:400], flush=True)
+            for v in visitors:
+                v.context.close()
+        browser.close()
+    return failed
+
+
+if __name__ == '__main__':
+    sys.exit(1 if run(*sys.argv[1:2]) else 0)

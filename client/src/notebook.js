@@ -2,10 +2,10 @@
 // Each change also goes into an outbox, and leaves for the server as soon as that is awake. So nothing
 // waits for a sleeping server, and nothing gets lost when the database is away. The ids are made here,
 // so sending the same change twice does no harm.
-import { request, stream } from './api';
-import { askBrowser } from './browserAi';
-import { ANSWERS, FORGOT } from './answers';
-import { firstLink, isCut, isQuestion, parts } from './words';
+import { notebook, request, stream } from './api.js';
+import { askBrowser } from './browserAi.js';
+import { ANSWERS, FORGOT } from './answers.js';
+import { firstLink, isCut, isQuestion, parts } from './words.js';
 
 const KEY = 'tt-notebook';
 const BEFORE = 'tt-notebooks-before'; // others that were open in this browser
@@ -46,6 +46,15 @@ let state = {
   report: null, // "Did you break the app?" is open, and this is what the app already knows about it
   toast: null // a short message at the bottom, sometimes with an undo
 };
+// From here on those changes belong to this tab, and that has to be written down. Otherwise they stay in the browser under the
+// name of the closed one, go out again at every start, and one day an old draft overwrites a newer one.
+if (state.outbox.length) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ visitor: state.visitor, problems: state.problems, outbox: state.outbox }));
+  } catch {
+    /* full or private */
+  }
+}
 const listeners = new Set();
 const show = (change) => {
   state = { ...state, ...change };
@@ -108,7 +117,7 @@ async function send() {
 async function pull() {
   const { visitor } = state;
   const before = edits;
-  const problems = await request(visitor, 'GET', '/problems');
+  const problems = await notebook(visitor);
   if (state.visitor !== visitor || state.outbox.length || edits !== before) return false;
   if (!bin) save({ problems });
   return true;

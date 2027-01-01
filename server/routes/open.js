@@ -1,6 +1,7 @@
 // What everybody may see: a page that its owner shares, and the numbers of the whole site.
 const express = require('express');
 const { HttpError, uuidParam } = require('../http');
+const { once } = require('../once');
 
 module.exports = (db) => {
   const router = express.Router();
@@ -18,24 +19,23 @@ module.exports = (db) => {
     res.json(rows[0]);
   });
 
-  let last = { at: 0 };
+  const numbers = once(async () => {
+    const { rows } = await db.query(
+      `SELECT count(*)::int AS answers,
+              count(*) FILTER (WHERE ok)::int AS ok,
+              (percentile_cont(0.5) WITHIN GROUP (ORDER BY first_ms) FILTER (WHERE ok))::int AS first_ms,
+              round(avg(read_tokens) FILTER (WHERE ok))::int AS read_tokens,
+              round(avg(wrote_tokens) FILTER (WHERE ok))::int AS wrote_tokens,
+              count(good)::int AS rated,
+              count(*) FILTER (WHERE good)::int AS good,
+              (SELECT count(*)::int FROM problems WHERE visitor IS NOT NULL) AS pages,
+              (SELECT count(DISTINCT visitor)::int FROM problems) AS notebooks
+         FROM ai_calls WHERE created_at > now() - interval '30 days'`
+    );
+    return rows[0];
+  }, 60 * 1000);
   router.get('/stats', async (req, res) => {
-    if (Date.now() - last.at > 60000) {
-      const { rows } = await db.query(
-        `SELECT count(*)::int AS answers,
-                count(*) FILTER (WHERE ok)::int AS ok,
-                (percentile_cont(0.5) WITHIN GROUP (ORDER BY first_ms) FILTER (WHERE ok))::int AS first_ms,
-                round(avg(read_tokens) FILTER (WHERE ok))::int AS read_tokens,
-                round(avg(wrote_tokens) FILTER (WHERE ok))::int AS wrote_tokens,
-                count(good)::int AS rated,
-                count(*) FILTER (WHERE good)::int AS good,
-                (SELECT count(*)::int FROM problems WHERE visitor IS NOT NULL) AS pages,
-                (SELECT count(DISTINCT visitor)::int FROM problems) AS notebooks
-           FROM ai_calls WHERE created_at > now() - interval '30 days'`
-      );
-      last = { at: Date.now(), body: rows[0] };
-    }
-    res.json(last.body);
+    res.json(await numbers());
   });
 
   return router;
