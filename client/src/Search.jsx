@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { addProblem } from './notebook';
+import { addProblem, isEmpty } from './notebook';
 import { EXAMPLES } from './examples';
 import { turnLight } from './light';
 import { fromText, pageOf, plain } from './words';
@@ -41,6 +41,7 @@ export default function Search({ book, close }) {
   const [at, setAt] = useState(0);
   useEffect(() => box.current.showModal(), []);
 
+  const pages = book.problems.filter((p) => !isEmpty(p));
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const commands = [
     ['All pages', () => go('/')],
@@ -52,11 +53,11 @@ export default function Search({ book, close }) {
     ['Switch between paper and blackboard', turnLight]
   ].filter(([name]) => words.every((w) => name.toLowerCase().includes(w)));
   const found = [
-    ...find(book.problems, words)
+    ...find(pages, words)
       .sort((a, b) => a.first - b.first)
       .slice(0, 8)
       .map(({ page, line }) => ({ id: page.id, name: page.title, line, act: () => go(`/problem/${page.id}`) })),
-    ...(words.length || !book.problems.length ? find(EXAMPLES, words) : []).map(({ page, line }) => ({
+    ...(words.length || !pages.length ? find(EXAMPLES, words) : []).map(({ page, line }) => ({
       id: page.id,
       name: page.title,
       line,

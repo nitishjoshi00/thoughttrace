@@ -47,6 +47,13 @@ export function parts(text) {
 export const asks = (brief) => parts(brief).find((p) => p.name === 'asks')?.text;
 export const plain = (text) => (text || '').replace(LABEL, '\n').trim();
 
+/** The first thing that an answer says, as plain words for a small card. */
+export const gist = (text) =>
+  (parts(text || '').find((p) => p.name === 'answer')?.text || plain(text))
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '') // a picture
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // of a link only its words
+    .replace(/[*_`#]/g, '')
+    .trim();
 export const isCut = (title) => title.endsWith('...');
 
 /** What somebody typed or pasted becomes a page: a link gives it a name, and a long text gets a short title and is kept as the description. */

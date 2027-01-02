@@ -184,8 +184,15 @@ const putBack = (list, i, item) => [...list.slice(0, i), item, ...list.slice(i)]
 /* ---------- what the pages can do ---------- */
 export const NEW = 'New page';
 
+/** A new page in which nobody has written anything yet. It gets into the lists with its first word. */
+export const isEmpty = (p) =>
+  p.title === NEW &&
+  !p.pinned &&
+  ![p.thoughts, p.chat, p.interview].some((list) => list?.length) &&
+  !['statement', 'brief', 'solution', 'cost', 'reconstruction', 'writeup'].some((field) => p[field]);
+
 export function addProblem({ title = NEW, statement = '', type = 'learn' } = {}) {
-  const old = title === NEW && state.problems.find((p) => p.title === NEW && !p.thoughts.length && !p.chat && !p.statement);
+  const old = title === NEW && state.problems.find(isEmpty);
   if (old) return old.id; // no pile of empty pages
   const problem = {
     id: crypto.randomUUID(),

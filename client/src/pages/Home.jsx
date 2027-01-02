@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { addProblem, ask, isDue, markOf, snapshot } from '../notebook';
+import { addProblem, ask, isDue, isEmpty, markOf, snapshot } from '../notebook';
 import { EXAMPLES } from '../examples';
 import { guess, TYPES, typeOf } from '../types';
-import { asks, count, isQuestion, pageOf } from '../words';
+import { asks, count, gist, isQuestion, pageOf } from '../words';
 import { Tell } from '../Broke';
 import Icon from '../Icon';
 import { useOpen } from '../open';
@@ -14,9 +14,11 @@ import Trace, { Scribble } from '../Trace';
 
 const SHORT = EXAMPLES.filter((e) => e.thoughts.length < 6); // about the same height, so the page below stays where it is
 
+const BEGIN = 3; // with one line the rest of a phone screen is empty, and looks as if something was broken
+
 /** One example that writes itself down, thought by thought, and then gets into order. */
 function Demo({ sorted }) {
-  const [turn, setTurn] = useState({ example: 0, shown: CALM ? 9 : 1, clear: CALM });
+  const [turn, setTurn] = useState({ example: 0, shown: CALM ? 9 : BEGIN, clear: CALM });
   const [seen, setSeen] = useState(false);
   const box = useRef(null);
   const example = SHORT[turn.example];
@@ -31,7 +33,7 @@ function Demo({ sorted }) {
     const all = example.thoughts.length;
     const next = () =>
       setTurn((s) => {
-        if (s.clear) return { example: (s.example + 1) % SHORT.length, shown: 1, clear: false };
+        if (s.clear) return { example: (s.example + 1) % SHORT.length, shown: BEGIN, clear: false };
         return s.shown < all ? { ...s, shown: s.shown + 1 } : { ...s, clear: true };
       });
     const t = setTimeout(next, turn.clear ? 6500 : turn.shown < all ? 1150 : 1700);
@@ -65,6 +67,13 @@ function Start() {
   const [wrong, setWrong] = useState(false);
   const field = useRef(null);
   const question = isQuestion(text, type.id);
+  const kinds = useRef(null);
+  useEffect(() => {
+    // On a phone the kinds are one row that can be pushed. The chosen one has to be in sight, also when it was guessed.
+    const row = kinds.current;
+    const on = row.querySelector('.on');
+    row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: CALM ? 'auto' : 'smooth' });
+  }, [type]);
   const start = (e) => {
     e.preventDefault();
     if (!text.trim()) {
@@ -83,7 +92,7 @@ function Start() {
   return (
     <form className="start" noValidate onSubmit={start}>
       <label htmlFor="start">What are you stuck on, or trying to understand?</label>
-      <fieldset className="types">
+      <fieldset className="types" ref={kinds}>
         <legend className="sr">What kind of page is it?</legend>
         {TYPES.map((t) => (
           <label key={t.id} className={t === type ? 'on' : ''}>
@@ -122,6 +131,7 @@ function Card({ p, to }) {
   const line = useRef(null);
   useEffect(() => {
     const svg = line.current;
+    if (!svg) return; // nothing to draw yet
     const o = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return;
@@ -135,20 +145,21 @@ function Card({ p, to }) {
   }, [p.thoughts]);
   const type = typeOf(p);
   const mark = markOf(p.interview);
+  const about = p.brief ? asks(p.brief) : !p.thoughts.length && gist(p.chat?.find((m) => m.who === 'ai')?.text); // else the card would be empty
   const state = isDue(p) ? 'look at it again' : mark >= 0 ? `interview ${mark}/10` : p.reconstruction ? 'explained' : p.solution ? 'finished' : '';
   return (
     // The place on the wall feels the mouse, not the card: the card moves, and would slip away from under the mouse at its edge
-    <li onPointerEnter={() => untangle(line.current, p.thoughts)} {...tilt}>
+    <li onPointerEnter={() => line.current && untangle(line.current, p.thoughts)} {...tilt}>
       <Link to={to} className={`card ${p.pinned ? 'pinned' : ''}`} onClick={(e) => open(e, to)}>
         <b>{p.title}</b>
         <span className="facts">
           {type.id === 'code' ? <span className={`level ${p.difficulty}`}>{p.difficulty}</span> : <b className="type">{type.name}</b>}{' '}
           {p.topic !== 'No topic' && p.topic}
         </span>
-        {p.brief && <span className="asks">{asks(p.brief)}</span>}
-        <Scribble ref={line} thoughts={p.thoughts} clear={!!p.reconstruction} />
+        {about && <span className="asks">{about}</span>}
+        {p.thoughts.length > 0 && <Scribble ref={line} thoughts={p.thoughts} clear={!!p.reconstruction} />}
         <span className="foot">
-          <span>{p.thoughts.length ? count(p.thoughts.length, 'thought') : p.chat?.length ? 'a talk' : 'empty'}</span>
+          <span>{p.thoughts.length ? count(p.thoughts.length, 'thought') : p.chat?.length ? 'a talk' : 'no thoughts yet'}</span>
           {state && <span className={isDue(p) ? 'due' : ''}>{state}</span>}
         </span>
       </Link>
@@ -241,14 +252,15 @@ function Headline({ sorted }) {
 }
 
 export default function Home({ book }) {
-  const mine = book.problems.length > 0;
+  const pages = book.problems.filter((p) => !isEmpty(p));
+  const mine = pages.length > 0;
   const [sorted, setSorted] = useState(CALM);
   const wall = useRef(null);
   useEffect(() => (mine ? undefined : deal(wall.current)), [mine]);
   const examples = (
     <section>
       <h2>{mine ? 'Examples' : 'Six small problems, already thought through'}</h2>
-      <ul className="wall" ref={wall}>
+      <ul className="wall examples" ref={wall}>
         {EXAMPLES.map((p) => (
           <Card key={p.id} p={p} to={`/example/${p.id}`} />
         ))}
@@ -283,7 +295,7 @@ export default function Home({ book }) {
     <div className="page home">
       <h1>All pages</h1>
       <Start />
-      <Notebook problems={book.problems} />
+      <Notebook problems={pages} />
       {examples}
       <Foot />
     </div>

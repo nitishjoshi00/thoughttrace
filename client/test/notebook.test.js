@@ -192,3 +192,20 @@ test('a backup can be put in twice without doubling anything', async () => {
     ['One', 'Two']
   );
 });
+
+test('there is never more than one new page that nobody has written in', async () => {
+  const server = new Server();
+  const t = await tab(server);
+  await awake(t);
+  const first = t.addProblem();
+  assert.equal(t.addProblem(), first, 'the same one opens again');
+  t.updateProblem(first, { type: 'bug', chat: [] }); // the kind was changed, and a talk was begun and cleared
+  assert.equal(t.addProblem(), first);
+  assert.ok(t.isEmpty(t.snapshot().problems[0]), 'so the lists leave it out');
+
+  t.addThought(first, 'now there is something in it');
+  assert.ok(!t.isEmpty(t.snapshot().problems[0]));
+  assert.notEqual(t.addProblem(), first);
+  assert.ok(!t.isEmpty({ title: 'New page', thoughts: [], statement: 'pasted' }));
+  assert.ok(!t.isEmpty({ title: 'My page', thoughts: [] }), 'a name is something too');
+});

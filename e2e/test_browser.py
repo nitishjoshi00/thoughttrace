@@ -26,6 +26,15 @@ def weather(**changes):
     urllib.request.urlopen(urllib.request.Request(f'{API}/__', json.dumps(changes).encode())).read()
 
 
+# What a finger has to reach must not stand over the edge. Rows that can be pushed sideways are allowed to go on.
+RUNS_OFF = '''() => {
+  const pushed = (e) => e && (/auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth || pushed(e.parentElement));
+  return [...document.querySelectorAll('main button, main a, main input, main textarea, main select, main p, main h1')]
+    .filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1 && !pushed(e.parentElement))
+    .map((e) => e.tagName + ' ' + e.textContent.slice(0, 30)).slice(0, 3);
+}'''
+
+
 class Visitor:
     """Somebody with a browser of their own. Collects everything that goes wrong on their pages."""
 
@@ -76,8 +85,24 @@ def every_page_opens_without_an_error(new):
             me.page.goto(f'{PAGE}/{path}')
             me.page.wait_for_timeout(500)
             assert len(me.page.inner_text('#root')) > 100, f'/{path} is empty'
-            wide = me.page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
-            assert wide <= 0, f'/{path} is {wide} pixels too wide'
+            off = me.page.evaluate(RUNS_OFF)
+            assert not off, f'/{path}: this runs off the side: {off}'
+
+
+@check
+def a_new_page_without_a_word_is_in_no_list(new):
+    me = new(viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=True)
+    me.write('Why is the sky blue', ())
+    for _ in range(2):
+        me.page.click('[aria-label="Open the menu"]')
+        me.page.click('.sidebar .new')
+        me.page.wait_for_timeout(500)
+        me.page.goto(PAGE)
+        me.page.wait_for_selector('.filters')
+    assert me.page.locator('main section >> nth=0').locator('.card').count() == 1
+    assert me.saved('problems.length') == 2, 'and there is only one of them'
+    card = me.page.locator('.card').first.bounding_box()
+    assert card['y'] < 560 and card['height'] < 200, f'a phone shows the own page at once, and not as an empty sheet: {card}'
 
 
 @check

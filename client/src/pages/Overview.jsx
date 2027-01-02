@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { copy as copyText, forgetEverything, goBack, link, putIn, toast } from '../notebook';
+import { copy as copyText, forgetEverything, goBack, isEmpty, link, putIn, toast } from '../notebook';
 import { typeOf } from '../types';
 import { asMarkdown, count, download, KINDS, kindOf } from '../words';
 
@@ -130,7 +130,7 @@ function Data({ problems, before }) {
 }
 
 export default function Overview({ book }) {
-  const { problems } = book;
+  const problems = book.problems.filter((p) => !isEmpty(p));
   const thoughts = problems.flatMap((p) => p.thoughts);
   const lists = [
     ['What you wrote', KINDS.map((k) => [k.name, thoughts.filter((t) => kindOf(t) === k).length, k.id.replace(' ', '-')]).filter(([, n]) => n)],

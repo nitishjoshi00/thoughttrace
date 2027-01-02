@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { addProblem, isDue, openReport } from './notebook';
+import { addProblem, isDue, isEmpty, openReport } from './notebook';
 import { EXAMPLES } from './examples';
 import { turnLight, useNight } from './light';
 import { chooseLetters, LETTERS, useLetters } from './letters';
@@ -115,7 +115,7 @@ const Pages = ({ title, pages, to = '/problem' }) =>
 export default function Sidebar({ book, open, close, search }) {
   const go = useNavigate();
   const night = useNight();
-  const { problems } = book;
+  const problems = book.problems.filter((p) => !isEmpty(p));
   const due = problems.filter(isDue).length;
   return (
     <aside

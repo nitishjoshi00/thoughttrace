@@ -166,8 +166,8 @@ main { min-width: 0; overflow-x: clip; }
 /* ---------- start page and all pages ---------- */
 .page { max-width: 1220px; margin: 0 auto; padding: clamp(26px, 3.4vw, 50px) var(--pad) 40px; }
 .hero { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: clamp(34px, 4.4vw, 70px); align-items: start; }
-.start { display: grid; gap: 8px; margin-top: 28px; max-width: 680px; } .start label { font-weight: 700; }
-.types { display: flex; flex-wrap: wrap; gap: 6px; border: 0; }
+.start { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 28px; max-width: 680px; } .start label { font-weight: 700; }
+.types { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; border: 0; }
 .types label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--pencil); border-radius: 22px; background: var(--sheet); font-weight: 400; cursor: pointer; }
 .types .on { background: var(--mark); color: var(--on-mark); border-color: var(--mark); font-weight: 700; }
 .types input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .types label:has(:focus-visible) { outline: 3px solid var(--line); outline-offset: 2px; }
@@ -358,6 +358,8 @@ label.link { position: relative; display: inline-flex; align-items: center; curs
   .toast { bottom: 76px; } .notes { padding-top: 8px; padding-bottom: 30px; } .acts { margin-bottom: 10px; }
 }
 @media (max-width: 560px) {
+  .types { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad); scrollbar-width: none; } .types label { flex: none; }
+  .examples { display: flex; overflow-x: auto; margin-inline: calc(-1 * var(--pad)); padding: 4px var(--pad) 26px; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; } .examples li { flex: 0 0 84%; scroll-snap-align: start; }
   .demo { min-height: 776px; } .start .line { flex-direction: column; } .start .line > :first-child { flex: none; } .acts { gap: 0; margin-left: -6px; } .acts button { padding: 0 5px; gap: 3px; font-size: 15px; } .acts mark { margin-left: 5px; } .acts .icon { width: 17px; }
   .kinds { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; } .kinds label { padding: 0 2px; font-size: 16px; }
   .wall { gap: 16px; } .filters { gap: 0 16px; } .filters button + select { margin: 0; } .choose .btn { width: 100%; }
