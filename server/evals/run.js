@@ -1,8 +1,11 @@
 // Asks the live site and checks the answers: node evals/run.js https://thoughttrace.onrender.com
+// With a word behind it, only the cases with that word in their name or job: node evals/run.js https://... recall
 const { randomUUID } = require('node:crypto');
 const { CASES } = require('./checks');
 
 const base = process.argv[2] || 'http://localhost:3001';
+const only = process.argv[3] || '';
+const WANTED = CASES.filter((c) => c.job === only || c.name.includes(only));
 
 async function ask({ job, page }) {
   const res = await fetch(`${base}/ai/${job}`, {
@@ -37,8 +40,8 @@ async function check(c) {
 // What fails twice is a real weakness. Both numbers are printed, because a visitor only ever gets the first answer.
 (async () => {
   const failed = [];
-  for (const c of CASES) if (!(await check(c))) failed.push(c);
-  console.log(`\n${CASES.length - failed.length} of ${CASES.length} good at once`);
+  for (const c of WANTED) if (!(await check(c))) failed.push(c);
+  console.log(`\n${WANTED.length - failed.length} of ${WANTED.length} good at once`);
   let twice = 0;
   if (failed.length) console.log('\nAsked again:');
   for (const c of failed) if (!(await check(c))) twice++;

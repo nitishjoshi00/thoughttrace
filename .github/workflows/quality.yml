@@ -5,6 +5,10 @@ on:
   schedule:
     - cron: "41 7 * * 1"
   workflow_dispatch:
+    inputs:
+      only:
+        description: A word, to ask only the cases with it in their name or job. Empty for all
+        default: ''
 
 permissions:
   contents: read
@@ -19,4 +23,6 @@ jobs:
         with:
           node-version: 22
       - run: curl --silent --retry 6 --retry-all-errors --retry-delay 15 --max-time 90 https://thoughttrace.onrender.com/health
-      - run: node server/evals/run.js https://thoughttrace.onrender.com
+      - run: node server/evals/run.js https://thoughttrace.onrender.com "$ONLY"
+        env:
+          ONLY: ${{ inputs.only }}

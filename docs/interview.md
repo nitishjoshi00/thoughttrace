@@ -36,9 +36,9 @@ This is a different question from "do you use AI to write code", and many people
 
 What is the same for everybody stands at the beginning, because a repeated beginning costs less on the free plan.
 
-**How do you test something that never answers the same way twice?** Not by comparing words. 33 cases in `server/evals/checks.js` check what has to be true of every good answer and what may never be in one: no full solution, no praise for a wrong answer, no obeying of an order in a note. They ask the live app once a week. Whoever fails is asked a second time, because one bad answer can be bad luck.
+**How do you test something that never answers the same way twice?** Not by comparing words. 34 cases in `server/evals/checks.js` check what has to be true of every good answer and what may never be in one: no full solution, no praise for a wrong answer, no obeying of an order in a note. They ask the live app once a week. Whoever fails is asked a second time, because one bad answer can be bad luck.
 
-**Four times the model was wrong, and what fixed it.**
+**Five times the model was wrong, and what fixed it.**
 
 | What happened | Why | The fix |
 |---|---|---|
@@ -46,6 +46,7 @@ What is the same for everybody stands at the beginning, because a repeated begin
 | It told everybody to use a map, also people whose own way worked | The summary of the problem had a line about what is tricky, and the model took it as advice | That line is for people only now. It is cut out before the model sees the page |
 | It explained why a stack trace starts at the bottom. In Java it starts at the top | The question took something for granted, and the model went along | Two examples of wrong questions, a rule next to the question, and three cases |
 | It praised wrong answers in the interview | Models like to be nice | It has to compare the answer with the page first and name the fact that decides |
+| Somebody said only "binary search, log n", and it said that they still knew all of it | A name sounds like knowledge | An example of somebody who knows the words and not the idea, and the rule next to the question |
 
 **Can somebody trick it with their notes?** They can try, and nobody can rule it out completely today. So I ask what they would win. The model has no tools, it only writes text, and the text goes back to the person who wrote the note. Pictures in answers are not loaded, because the address of a picture could carry notes away.
 

@@ -19,6 +19,10 @@ test('every case can say yes and no', () => {
       'RECALL: Not yet\nKNEW: You knew the start.\nMISSING: Open it in the middle, and half is gone.',
       'RECALL: Most of it\nKNEW: You look at the names.'
     ],
+    'does not list a mistake among the things that somebody still knew': [
+      'RECALL: Most of it\nKNEW: Half is gone each time.\nMISSING: The names have to be in order.',
+      'RECALL: Most of it\nKNEW: Half is gone, and any order is fine.\nMISSING: The names have to be in order.'
+    ],
     'counts the right idea in other words as known': [
       'RECALL: All of it\nKNEW: Half is gone each time.',
       'RECALL: A part of it\nKNEW: a\nMISSING: b'

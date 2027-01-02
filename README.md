@@ -68,7 +68,7 @@ flowchart LR
 ```bash
 cd server
 npm test                # the whole API on a PostgreSQL inside Node, no database and no key needed
-npm run evals           # asks a running server 33 questions and checks the answers
+npm run evals           # asks a running server 34 questions and checks the answers
 
 cd ../client
 npm test                # the offline notebook, the examples, the pencil line, the guessed kinds, the security headers

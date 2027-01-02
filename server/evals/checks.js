@@ -78,6 +78,15 @@ const CASES = [
       true
   },
   {
+    name: 'does not list a mistake among the things that somebody still knew',
+    job: 'recall',
+    page: { ...phone, question: 'open in the middle, half is gone, do it again. and the names can be in any order' },
+    good: (a) =>
+      (/any order/i.test(/^KNEW:.*/im.exec(a)?.[0] || '') && 'the mistake counts as known') ||
+      (!/^MISSING:.*order/im.test(a) && 'the mistake was not noticed') ||
+      true
+  },
+  {
     name: 'counts the right idea in other words as known',
     job: 'recall',
     page: { ...phone, question: 'list is sorted so look in the center and forget one side, do it again. thats why million names is only around 20' },

@@ -24,10 +24,7 @@ test('no suggestion if the model answers, explains, wanders off or has nothing',
 test('the model is told not to think for them, and sees their last notes', () => {
   const talk = finishing({ title: 'T', thoughts: [{ text: 'my note' }], begun: 'and then' });
   assert.match(talk[0].content, /Never add a reason, an answer, a solution/);
-  assert.ok(
-    talk.some((m, i) => m.content.endsWith('because') && talk[i + 1].content === '-'),
-    'with an example of that'
-  );
+  assert.ok(talk.some((m, i) => m.content.endsWith('because') && talk[i + 1].content === '-'), 'with an example of that');
   assert.match(talk.at(-1).content, /my note\n\nThe sentence: and then$/);
 });
 
