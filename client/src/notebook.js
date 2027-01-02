@@ -42,6 +42,7 @@ let state = {
   server: 'waking', // or: awake, no database, away
   live: {}, // what the AI is writing right now, by page
   tried: {}, // talks on the example pages, which are never saved
+  recalled: {}, // what somebody still knew of a page, and what the AI said to it
   known: {}, // which problem the AI thinks you mean, until you say yes or no
   report: null, // "Did you break the app?" is open, and this is what the app already knows about it
   toast: null // a short message at the bottom, sometimes with an undo
@@ -227,6 +228,11 @@ export function removeProblem(id) {
     () => putBack(state.problems, i, problem)
   );
 }
+/** Several at once. Each gets a moment of its own, because the server puts them in order by that. */
+export function addThoughts(id, texts) {
+  const begin = Date.now();
+  texts.forEach((text, i) => addThought(id, text, text.endsWith('?') ? 'question' : 'idea', new Date(begin + i).toISOString()));
+}
 export function addThought(id, text, kind = 'idea', at = now()) {
   const thought = { id: crypto.randomUUID(), raw_thought: text.trim().slice(0, 1000), kind, at };
   write(
@@ -341,6 +347,16 @@ export function remind(problem) {
   const done = (result) => setTalk(problem, 'chat', [...talkOf(state, problem), { who: 'you', text: FORGOT }, says(result)]);
   return live(problem, 'remind', { question: FORGOT }, done, 'ask');
 }
+
+/** Somebody says what they still know, and the AI holds it against the page. Only for now, the notes stay as they were. */
+export function compare(problem, said) {
+  show({ recalled: { ...state.recalled, [problem.id]: { said } } });
+  return live(problem, 'recall', { question: said }, ({ text }) => show({ recalled: { ...state.recalled, [problem.id]: { said, text } } }));
+}
+export const forgetRecall = (id) => {
+  stopAi(id, 'recall', true);
+  show({ recalled: { ...state.recalled, [id]: undefined } });
+};
 
 /* Somebody often knows only the name of a problem, or has a link. Then the AI says which one it thinks it is, and they say yes or no. */
 const onlyAName = (p) =>

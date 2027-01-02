@@ -1,23 +1,28 @@
 import { useState } from 'react';
-import { KINDS } from './words';
+import { KINDS, linesOf } from './words';
 import useVoice, { canListen } from './useVoice';
 import Icon from './Icon';
 import Field from './Field';
 import { turnFinishing, useFinishing } from './finish';
 
 /** The field for the next thought: what kind it is, written or spoken. */
-export default function Add({ onAdd, problem }) {
+export default function Add({ onAdd, onAddAll, problem }) {
   const [text, setText] = useState('');
   const [picked, setPicked] = useState(null);
+  const [pasted, setPasted] = useState([]); // the lines of a list that was just put in
   const finishing = useFinishing();
   const voice = useVoice((spoken) => onAdd(spoken, 'idea'));
   const kind = picked || (text.trim().endsWith('?') ? 'question' : 'idea');
+  const clear = () => {
+    setText('');
+    setPicked(null);
+    setPasted([]);
+  };
   const add = (e) => {
     e.preventDefault();
     if (!text.trim()) return;
     onAdd(text, kind);
-    setText('');
-    setPicked(null);
+    clear();
   };
   return (
     <form className="add" onSubmit={add}>
@@ -33,10 +38,29 @@ export default function Add({ onAdd, problem }) {
         readOnly={voice.on}
         placeholder={voice.on ? 'Listening. Just talk.' : 'What are you thinking right now?'}
         onText={setText}
+        onPaste={(e) => {
+          const lines = linesOf(e.clipboardData.getData('text'));
+          setPasted(lines.length > 2 ? lines : []);
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey) add(e);
         }}
       />
+      {pasted.length > 0 && text && (
+        <p className="pasted">
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => {
+              onAddAll(pasted);
+              clear();
+            }}
+          >
+            Make {pasted.length} thoughts of it
+          </button>
+          <span>or write it down as one.</span>
+        </p>
+      )}
       <div className="tools">
         <fieldset className="kinds">
           <legend className="sr">What kind of thought is it?</legend>

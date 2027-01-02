@@ -17,7 +17,7 @@ import Built from './pages/Built';
 const NAMES = { '/how': 'How it works', '/built': 'Behind it', '/product': 'As a product', '/review': 'Come back to', '/overview': 'Overview' };
 function titleOf(path, book) {
   const id = path.split('/')[2];
-  const name = NAMES[path] || [...book.problems, ...EXAMPLES].find((p) => p.id === id)?.title;
+  const name = NAMES[path] || (path.startsWith('/review/') && 'Still know it?') || [...book.problems, ...EXAMPLES].find((p) => p.id === id)?.title;
   return name ? `${name} - ThoughtTrace` : 'ThoughtTrace, a friend who helps you clean up the mess';
 }
 
@@ -69,6 +69,7 @@ function Shell() {
             <Route path="/how" element={<How />} />
             <Route path="/product" element={<Product />} />
             <Route path="/review" element={<Review book={book} />} />
+            <Route path="/review/:id" element={<Review key={pathname} book={book} />} />
             <Route path="/overview" element={<Overview book={book} />} />
             <Route path="/built" element={<Built />} />
             <Route

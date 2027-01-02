@@ -33,7 +33,9 @@ An AI writes the answer in seconds. Knowing why it is right, and still knowing i
 - **Ask** while you work. An answer has parts: what a friend would say first, a small example, and one question back. It stays with the page. Ask it who the president is, and it says that it can only help here. The answer arrives word by word, and looks at your older pages if they fit.
 - **Interview**: four questions about your own page, by typing or talking, and then marks out of 10.
 - **In order**: how you got there, what was good, what is missing. Then turn it into an interview answer, a bug report, a design note or a decision record.
-- Pages come back after 1, 3, 7, 16, 35 and 90 days, covered, to see whether you still know them. If it's gone, it explains the page to you again with your own words.
+- Pages come back after 1, 3, 7, 16, 35 and 90 days, covered. You say or write what you still know, and the AI holds it against your notes and tells you what is gone. If it's gone completely, it explains the page to you again with your own words.
+- There is no account, so the app can't remind you. But it gives you a file for your own calendar.
+- Paste a list of notes and it becomes one thought for each line.
 - Paper or blackboard, and three kinds of letters: handwritten, printed or extra clear. People read [about a third faster](https://jeffhuang.com/papers/Readability_TOCHI22.pdf) in the font that suits them, and it is not the same one for everybody.
 - Share a page with a link, download everything, delete everything. Works offline.
 
@@ -66,7 +68,7 @@ flowchart LR
 ```bash
 cd server
 npm test                # the whole API on a PostgreSQL inside Node, no database and no key needed
-npm run evals           # asks a running server 27 questions and checks the answers
+npm run evals           # asks a running server 33 questions and checks the answers
 
 cd ../client
 npm test                # the offline notebook, the examples, the pencil line, the guessed kinds, the security headers
@@ -95,7 +97,7 @@ npm run dev
 
 The tables are created at the first request. Changes to them are numbered files in `server/db/migrations/`.
 
-How it is built and why: [docs/architecture.md](docs/architecture.md).
+How it is built and why: [docs/architecture.md](docs/architecture.md). What happens when something is down, how it scales and how AI was used: [docs/interview.md](docs/interview.md).
 
 | Setting | Where | What for |
 | --- | --- | --- |

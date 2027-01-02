@@ -33,7 +33,7 @@ export const isQuestion = (text, type) =>
 export const firstLink = (text) => /https?:\/\/\S+/.exec(text || '')?.[0];
 
 // The AI writes in parts, and each one begins with a label: "ANSWER: ...". See PARTS in server/ai/prompt.js.
-const LABEL = /^[\s*_#]*(TITLE|ANSWER|EXAMPLE|STEPS|YOUR TURN|ASKS|CATCH)\b[*_]*\s*:[*_]*[ \t]*/gim;
+const LABEL = /^[\s*_#]*(TITLE|ANSWER|EXAMPLE|STEPS|YOUR TURN|ASKS|CATCH|RECALL|KNEW|MISSING)\b[*_]*\s*:[*_]*[ \t]*/gim;
 export function parts(text) {
   const all = [...(text || '').matchAll(LABEL)];
   if (!all.length) return [];
@@ -54,6 +54,17 @@ export const gist = (text) =>
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // of a link only its words
     .replace(/[*_`#]/g, '')
     .trim();
+/** How much somebody still knew, in the words of the AI. True if that is enough to wait longer until the next time. */
+export const stillKnown = (text) => /^(all|most)/i.test(parts(text).find((p) => p.name === 'recall')?.text || '');
+
+/** A pasted list as single lines, without the signs in front. The AI reads the last 60 thoughts of a page, so more make no sense. */
+export const linesOf = (text) =>
+  text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*([-*\u2022\u00b7\u2013]|\d{1,3}[.)]|\[[ x]?\])\s+/i, '').trim())
+    .filter(Boolean)
+    .slice(0, 60);
+
 export const isCut = (title) => title.endsWith('...');
 
 /** What somebody typed or pasted becomes a page: a link gives it a name, and a long text gets a short title and is kept as the description. */
@@ -92,9 +103,9 @@ export function asMarkdown(p) {
 }
 
 /** Hands the reader a file, without asking any server. */
-export function download(name, text) {
+export function download(name, text, type = 'text/plain') {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.href = URL.createObjectURL(new Blob([text], { type }));
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

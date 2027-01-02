@@ -11,6 +11,8 @@ export default function Answer({ text, live }) {
     <section key={name + i} className={`part ${name}`}>
       {name === 'example' && <h3>For example</h3>}
       {name === 'your-turn' && <h3>Your turn</h3>}
+      {name === 'knew' && <h3>You still knew</h3>}
+      {name === 'missing' && <h3>Look at this again</h3>}
       {name === 'steps' ? (
         <ol>
           {part

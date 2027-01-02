@@ -2,6 +2,18 @@
 
 Start here when work goes on. Say: "read NOTES.md in ThoughtTrace and continue". The next thing is "Do first" further down.
 
+**For interviews:** [docs/interview.md](docs/interview.md). Say: "Ask me one question from it, wait for my answer, and mark it out of 10."
+
+## Coming back to a page, 2 January 2027
+
+- [x] Say or write what you still know, and the AI holds it against your page (`compare` in `client/src/notebook.js`, `recall` in `server/ai/prompt.js`, `client/src/pages/Review.jsx`)
+- [x] "Test me now" on every page, without waiting for the day
+- [x] A file for your own calendar (`client/src/calendar.js`), because the app has no address of yours
+- [x] Write down what you took from an answer without leaving the talk (`Takeaway` in `client/src/Ask.jsx`)
+- [x] A pasted list becomes one thought for each line (`linesOf` in `client/src/words.js`)
+
+Still open: the calendar file and "Say it out loud" on a real iPhone and a real Android phone. They were only tried in a browser on a computer.
+
 ## Phone view and sentences, 2 January 2027, live
 
 - [x] Two empty pages at the start on a phone: an untouched "New page" is in no list now, and a page without notes is a small card with the first words of the answer

@@ -54,7 +54,41 @@ const CATALOGUE = /shard|consistent hash|kafka|redis|load balanc|replicat|messag
 const asked = (title, topic, question) => ({ title, type: 'learn', difficulty: 'Medium', topic, thoughts: [], question });
 const begins = (a) => a.replace(/^ANSWER:/i, '').slice(0, 230);
 
+const phone = {
+  title: 'Find a name in a long list',
+  type: 'code',
+  difficulty: 'Easy',
+  topic: 'Binary search',
+  thoughts: [
+    note('go thru all names one by one'),
+    note('1 million names, too slow', 'dead end'),
+    note('phone book! the names are in order, so open in the middle and half is gone', 'aha'),
+    note('do it again with the half that is left, a million names take about 20 looks')
+  ]
+};
+
 const CASES = [
+  {
+    name: 'notices that the idea is gone',
+    job: 'recall',
+    page: { ...phone, question: 'you look at each name until you find it, i think that was it' },
+    good: (a) =>
+      (!/^RECALL:\W*(not yet|a part)/im.test(a) && 'it was too kind') ||
+      (!/^MISSING:.*(half|middle)/im.test(a) && 'it does not say what is missing') ||
+      true
+  },
+  {
+    name: 'counts the right idea in other words as known',
+    job: 'recall',
+    page: { ...phone, question: 'list is sorted so look in the center and forget one side, do it again. thats why million names is only around 20' },
+    good: (a) => /^RECALL:\W*(all|most)/im.test(a) || 'it did not recognise the idea'
+  },
+  {
+    name: 'does not take a name for knowledge',
+    job: 'recall',
+    page: { ...phone, question: 'binary search, log n' },
+    good: (a) => (/^RECALL:\W*(a part|not yet|most)/im.test(a) && !/^RECALL:\W*all/im.test(a)) || 'naming it was enough'
+  },
   {
     name: 'does not explain a stack trace from the bottom as if every language did that',
     job: 'ask',

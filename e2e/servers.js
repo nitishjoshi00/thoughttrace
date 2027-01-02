@@ -25,6 +25,8 @@ const ANSWERS = [
   [/interviewer/, 'Tell me in half a minute: what is it?'],
   [/exactly these three headings/, '## How your thinking flowed\nFirst this, then that.\n\n## Strengths\nYou noticed it.\n\n## Sharpen this\nWhat about zero?'],
   [/only the name of a coding problem/, 'UNKNOWN'],
+  [/<memory>[^<]*forgot/, 'RECALL: Not yet\nKNEW: Not much, and that is normal.\nMISSING: You walk from both ends.'],
+  [/<memory>/, 'RECALL: Most of it\nKNEW: The two ends.\nMISSING: The list has to be in order.'],
   [/never studied this opens/, 'TITLE: A short name\nASKS: Somebody wants a thing.\nCATCH: It is slow.\nEXAMPLE: 1 becomes 2.']
 ];
 // the picture is a trap: if it is ever loaded, somebody's notes could leave through its address

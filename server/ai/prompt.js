@@ -74,7 +74,12 @@ const PARTS = {
   asks: 'ASKS: the situation and what is wanted, in one or two short sentences, so that somebody who has never studied this can picture it.',
   catch:
     'CATCH: what goes wrong with the first idea that comes to mind, in one short sentence. Say only what goes wrong. Never say what they have to do, remember, keep or use instead, because that is the solution.',
-  case: 'EXAMPLE: one tiny case with real things or numbers, and what should come out of it.'
+  case: 'EXAMPLE: one tiny case with real things or numbers, and what should come out of it.',
+  recall:
+    'RECALL: exactly one of these four, and nothing else: "All of it", "Most of it", "A part of it", "Not yet". It is "All of it" if they said the one idea that everything on the page hangs on, and nothing they said is wrong. It is "Not yet" if that idea is missing or wrong, or if they say that they forgot.',
+  knew: 'KNEW: what they still knew, in one or two short sentences. Take up their words. If it was nothing, say so in half a friendly sentence and do not praise.',
+  missing:
+    'MISSING: the one most important thing that is wrong or missing, as their page has it, in one to three short sentences. Something wrong comes before something missing. Leave this part out if it is "All of it".'
 };
 const inParts = (...names) => `Write these parts. Each one starts on a new line with its label:\n${names.map((n) => PARTS[n]).join('\n')}`;
 
@@ -157,6 +162,24 @@ STEPS:
 2. Then you remembered the bottle that burst in the freezer. The water in it had grown.
 3. So a litre of ice has less water in it than a litre of water, and it floats.
 YOUR TURN: What would happen to the fish in a lake if ice sank?`,
+
+  recall: (
+    t
+  ) => `Somebody wrote a page a while ago, about a ${t.name}. Now they say from memory what they still know of it, without looking. Hold it against their page and tell them how much is still there.
+
+${inParts('recall', 'knew', 'missing')}
+
+How you judge:
+- The page is the measure. What they say may be short, spoken, and full of mistakes in spelling. The right thing in other words, or under another name, counts as known.
+- Small examples, numbers and dead ends may be missing. Only the idea has to be there, and why it works.
+- If they say something that goes against their page, it is wrong, also when the rest is right. But first check whether the page itself is right. If the page is wrong, say that.
+- Words that only sound right are not enough. If they name the thing and don't say how it works, it is "A part of it".
+
+${SOUND}
+- Talk to them as "you". At most 80 words together.
+${ALWAYS}
+
+The talk begins with two other people. Answer in the same way.`,
 
   brief: () => `Somebody who has never studied this opens the page below and wants to know what the problem is. Tell them.
 
@@ -396,6 +419,20 @@ A million names don't take 500,000 looks. Halve it a few times: 500,000, then 25
 ## Say it like this
 "I use binary search. The list is sorted, so one look in the middle tells me which half I can forget. That's why a million names take only about 20 looks."`
 ];
+// Somebody who got lost in a dead end, and somebody who still knew it. Without the first one the model praised everybody.
+const RECALLED = [
+  [
+    `${PHONE}\n\nWhat I still know:\n<memory>\nyou go thru the names one after the other and it is fast because computer is fast\n</memory>`,
+    `RECALL: Not yet
+KNEW: You remembered where you started, with one look at every name.
+MISSING: That was your dead end, because a million names were too slow. Then you thought of a phone book: open it in the middle, and half of the names are gone at once.`
+  ],
+  [
+    `${LINKS}\n\nWhat I still know:\n<memory>\nnot random. just count up and make letters from the number so nobody gets same link\n</memory>`,
+    `RECALL: All of it
+KNEW: Counting instead of guessing, that's the idea your whole page hangs on. And you still know why: a number never comes twice, so nobody loses a link.`
+  ]
+];
 const turns = (pairs) =>
   pairs.flatMap(([you, ai]) => [
     { role: 'user', content: you },
@@ -459,6 +496,8 @@ function messages(job, input) {
     const last = talk.pop();
     return [{ role: 'system', content: rules }, ...shown, ...talk, { ...last, content: `${last.content}\n\n(${next(input)})` }];
   }
+  if (job === 'recall')
+    return [{ role: 'system', content: rules }, ...turns(RECALLED), you(`${mine}\n\nWhat I still know:\n<memory>\n${input.question}\n</memory>`)];
   const system = { role: 'system', content: `${rules}\n\n${mine}` };
   const wish = {
     writeup: 'Write it up.',

@@ -7,7 +7,7 @@ const { finishing, restOf } = require('../ai/finish');
 
 const MOST_THOUGHTS = 60;
 // With little thinking the model told somebody that their way doesn't work, although it does.
-const CAREFUL = ['ask', 'interview'];
+const CAREFUL = ['ask', 'interview', 'recall'];
 const guess = (words) => Math.ceil(words.length / 4); // a token is about four letters
 
 // The page sends its notes along, so the AI also works while the database is away.
@@ -75,7 +75,8 @@ module.exports = (db, ai) => {
     if (!JOBS.includes(job)) throw new HttpError(404, 'Not found');
     const input = read(req.body || {});
     if (job === 'ask') input.question = text(req.body.question, 'The question', 1000);
-    else if (!['recognise', 'brief'].includes(job) && !input.thoughts.length && !input.solution)
+    if (job === 'recall') input.question = text(req.body.question, 'What you still know', 2000);
+    if (!['ask', 'recognise', 'brief'].includes(job) && !input.thoughts.length && !input.solution)
       throw new HttpError(400, 'Write down at least one thought first');
 
     // Everybody asks the same about the example pages, and "Two Sum" is the same problem for everybody. Those answers are kept.

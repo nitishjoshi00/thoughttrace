@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FORGOT } from './answers';
 import { Tell } from './Broke';
-import { ask, clearTalk, rate, remind, stopAi, talkOf } from './notebook';
+import { addThought, ask, clearTalk, rate, remind, stopAi, talkOf, toast } from './notebook';
 import { typeOf } from './types';
 import Answer from './Answer';
 import Field from './Field';
@@ -23,6 +23,50 @@ function Used({ ids, text, book }) {
         </span>
       ))}
     </p>
+  );
+}
+
+/** What somebody takes along from an answer, in their own words. On a phone the notes are behind another tab, and nobody goes there for one sentence. */
+function Takeaway({ problem }) {
+  const [text, setText] = useState(null);
+  if (text === null)
+    return (
+      <p className="rate">
+        Did it click?{' '}
+        <button type="button" className="link" onClick={() => setText('')}>
+          Write it down in your own words
+        </button>
+      </p>
+    );
+  const keep = (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    addThought(problem.id, text, 'aha');
+    setText(null);
+    toast('It is on your page now.');
+  };
+  return (
+    <form className="takeaway" onSubmit={keep}>
+      <textarea
+        autoFocus
+        rows="2"
+        maxLength={1000}
+        value={text}
+        aria-label="What you take from it, in your own words"
+        placeholder="What did you just understand?"
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) keep(e);
+          if (e.key === 'Escape') setText(null);
+        }}
+      />
+      <button className="btn small" disabled={!text.trim()}>
+        Put it on my page
+      </button>
+      <button type="button" className="link" onClick={() => setText(null)}>
+        Not now
+      </button>
+    </form>
   );
 }
 
@@ -93,6 +137,7 @@ export default function Ask({ book, problem }) {
             )}
           </p>
         )}
+        {last?.who === 'ai' && !problem.example && !live.busy && !live.question && <Takeaway key={talk.length} problem={problem} />}
         {last?.saved && !live.busy && !live.question && (
           <p className="rate">This answer was written in advance, like the page. Ask something of your own, and the AI answers.</p>
         )}

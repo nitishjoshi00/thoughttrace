@@ -148,6 +148,91 @@ def sentences_are_finished_only_for_those_who_want_it(new):
 
 
 @check
+def what_somebody_still_knows_is_held_against_the_notes(new):
+    for how in (dict(viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=True), {}):
+        me = new(**how)
+        page = me.write('Two pointers', ('one at each end', 'move the smaller one'))
+        where = page.url
+        page.click('text=Test me now')
+        page.wait_for_selector('.covered')
+        assert page.locator('.trace').count() == 0, 'the notes are covered until somebody has tried'
+        page.fill('.covered textarea', 'i forgot it')
+        page.click('text=Check what I still know')
+        page.wait_for_selector('.part.missing')
+        assert 'Not yet' in page.inner_text('.checked') and 'i forgot it' in page.inner_text('.checked')
+        assert page.locator('.trace li').count() == 2
+        assert 'tomorrow' in page.locator('.choose button').first.inner_text(), 'the AI suggests to repeat it soon'
+        assert not page.evaluate(RUNS_OFF)
+        page.click('text=Yes, ask me in 3 days')  # but the reader decides
+        page.wait_for_url(where)
+        me.sent()
+        assert me.saved('problems[0].review_step') == 1
+        page.click('text=Test me now')
+        page.fill('.covered textarea', 'two ends')
+        page.click('text=Check what I still know')
+        page.wait_for_selector('.part.missing')
+        assert 'Yes' in page.locator('.choose button').first.inner_text()
+
+
+@check
+def without_the_ai_somebody_can_still_judge_for_themselves(new):
+    page = new().write()
+    weather(down=True)
+    page.click('text=Test me now')
+    page.fill('.covered textarea', 'two ends')
+    page.click('text=Check what I still know')
+    page.wait_for_selector('.checked .wrong')
+    assert page.locator('.trace li').count() == 2 and page.locator('text=Not really, ask me tomorrow').count() == 1
+
+
+@check
+def a_page_that_comes_back_gets_into_the_calendar(new):
+    page = new().write('Two; pointers')
+    page.click('text=Ask me again tomorrow')
+    with page.expect_download() as file:
+        page.click('text=Put it in my calendar')
+    text = open(file.value.path(), encoding='utf8', newline='').read()
+    assert file.value.suggested_filename == 'thoughttrace.ics' and 'SUMMARY:Still know it? Two\\; pointers\r\n' in text, text
+    page.goto(f'{PAGE}/review')
+    with page.expect_download():
+        page.click('text=Put these days in my calendar')
+
+
+@check
+def what_somebody_understood_gets_onto_the_page_without_leaving_the_talk(new):
+    me = new(viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=True)
+    page = me.write()
+    page.click('.tab-ask')
+    page.fill('.write textarea', 'is that right?')
+    page.press('.write textarea', 'Enter')
+    page.click('text=Write it down in your own words')
+    page.fill('.takeaway textarea', 'both ends move')
+    assert not page.evaluate(RUNS_OFF)
+    page.click('text=Put it on my page')
+    assert page.locator('.takeaway').count() == 0
+    page.click('.tab-notes')
+    assert 'both ends move' in page.locator('.trace li.aha, .trace .aha').last.inner_text()
+
+
+@check
+def a_pasted_list_becomes_thoughts_in_the_same_order(new):
+    me = new(permissions=['clipboard-read', 'clipboard-write'])
+    page = me.write(thoughts=())
+    words = [f'line {n}' for n in range(1, 13)] + ['and why?']
+    page.evaluate('text => navigator.clipboard.writeText(text)', '\n'.join(f'- {w}' for w in words))
+    page.focus('#thought')
+    page.keyboard.press('Control+V')
+    page.click('text=Make 13 thoughts of it')
+    assert page.input_value('#thought') == ''
+    me.sent()
+    page.evaluate("localStorage.setItem('tt-notebook', JSON.stringify({visitor: JSON.parse(localStorage['tt-notebook']).visitor}))")
+    page.reload()  # now they can only come from the server
+    page.wait_for_selector('.trace li')
+    assert [t['raw_thought'] for t in me.saved('problems[0].thoughts')] == words
+    assert me.saved('problems[0].thoughts[12].kind') == 'question'
+
+
+@check
 def a_failure_of_the_ai_is_shown(new):
     page = new().write()
     page.click('.tab-explain')

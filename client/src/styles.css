@@ -250,7 +250,7 @@ footer a { display: inline-block; padding: 9px 0; }
 .write .line { align-items: flex-end; } .write textarea { min-height: 48px; max-height: 160px; resize: none; }
 .send { width: 48px; height: 48px; background: var(--btn); color: var(--on-btn); } .send:hover:enabled { background: var(--line); color: var(--paper); } .send:disabled { opacity: .4; }
 .write > .link { justify-self: start; font-size: 16px; }
-.used { font-size: 16px; color: var(--pencil); } .rate { font-size: 16px; color: var(--pencil); } .rate .link { margin-left: 8px; color: var(--ink); }
+.used { font-size: 16px; color: var(--pencil); } .rate { font-size: 16px; color: var(--pencil); } .rate .link { margin-left: 8px; color: var(--ink); } .later .link { margin-right: 14px; white-space: nowrap; }
 .round-of { color: var(--pencil); font-size: 16px; } .under { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
 .mark-circle { position: relative; display: inline-block; margin: 4px 0 8px 14px; padding: 19px 22px 7px; font: 700 54px/1 var(--hand); color: var(--red); rotate: -4deg; } .mark-circle small { font-size: 25px; }
 .mark-circle svg { position: absolute; inset: -6px -10px; width: calc(100% + 20px); height: calc(100% + 12px); overflow: visible; } .mark-circle path { fill: none; stroke: var(--red); stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 1; animation: draw .9s .15s var(--out) backwards; }
@@ -270,6 +270,11 @@ footer a { display: inline-block; padding: 9px 0; }
 .covered { display: grid; gap: 12px; justify-items: start; margin-top: 34px; padding: clamp(24px, 4vw, 44px); border-radius: 4px; background: repeating-linear-gradient(-52deg, var(--grid) 0 2px, var(--sheet) 2px 9px); } .covered h2 { margin: 0; } .covered > :not(.btn) { background: var(--sheet); padding: 2px 6px; margin-left: -6px; }
 .review { perspective: 1400px; } .turned { transform-origin: 50% 0; animation: turn .5s var(--out); } @keyframes turn { from { transform: rotateX(-68deg); opacity: 0; } }
 .choose { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 16px; } .choose a { padding: 10px 0; }
+.covered textarea { width: 100%; font: 400 20px/1.45 var(--hand); } .review .covered > textarea { min-height: 128px; padding: 11px 14px; margin-left: 0; } .covered > .tools { width: calc(100% + 6px); padding: 6px; } .covered .tools .btn { margin: 0; }
+.checked { display: grid; gap: 16px; margin-top: 26px; } .checked .mine { padding-left: 15px; border-left: 3px solid var(--margin); font: 400 20px/1.42 var(--hand); white-space: pre-wrap; overflow-wrap: anywhere; } .checked .working { max-width: 30em; }
+.part.recall { font-size: clamp(25px, 3vw, 34px); line-height: 1.15; font-weight: 700; letter-spacing: -.02em; } .part.missing { padding: 11px 15px 13px; border-radius: 6px; background: var(--sheet); box-shadow: inset 4px 0 0 var(--mark); }
+.pasted { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; color: var(--pencil); }
+.takeaway { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .takeaway textarea { width: 100%; font: 400 20px/1.45 var(--hand); }
 .sum { display: flex; flex-wrap: wrap; gap: 20px clamp(34px, 6vw, 90px); margin-top: 30px; } .sum div { display: flex; flex-direction: column-reverse; }
 .sum dd { font-size: clamp(56px, 8vw, 108px); line-height: .88; font-weight: 700; letter-spacing: -.05em; } .sum dt { margin-top: 8px; font-size: 18px; }
 .when { margin-top: 46px; }

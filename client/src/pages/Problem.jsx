@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { shared } from '../api';
 import {
   addThought,
+  addThoughts,
   brief,
   copy,
   editThought,
@@ -17,7 +18,8 @@ import {
 } from '../notebook';
 import { EXAMPLES } from '../examples';
 import { TOPICS, typeOf, TYPES } from '../types';
-import { asks, asMarkdown, dueIn, fromText, isCut, kindOf, KINDS, pageOf } from '../words';
+import { asks, asMarkdown, download, dueIn, fromText, isCut, kindOf, KINDS, pageOf } from '../words';
+import { calendar } from '../calendar';
 import About from '../About';
 import Add from '../Add';
 import Ask from '../Ask';
@@ -151,7 +153,15 @@ function Later({ problem }) {
         onClick={() => (problem.review_at ? updateProblem(problem.id, { review_at: null, review_step: 0 }) : review(problem.id, 0))}
       >
         {problem.review_at ? "Don't show it again" : 'Ask me again tomorrow'}
-      </button>
+      </button>{' '}
+      {problem.review_at && (
+        <button type="button" className="link" onClick={() => download('thoughttrace.ics', calendar([problem], location.origin), 'text/calendar')}>
+          Put it in my calendar
+        </button>
+      )}{' '}
+      <Link className="link" to={`/review/${problem.id}`}>
+        Test me now
+      </Link>
     </p>
   );
 }
@@ -305,6 +315,10 @@ function Page({ book, problem }) {
             problem={problem}
             onAdd={(text, kind) => {
               addThought(problem.id, text, kind);
+              setOpen(false);
+            }}
+            onAddAll={(texts) => {
+              addThoughts(problem.id, texts);
               setOpen(false);
             }}
           />

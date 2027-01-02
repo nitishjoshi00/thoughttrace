@@ -15,6 +15,18 @@ test('a complete solution is noticed, a small example is not', () => {
 test('every case can say yes and no', () => {
   const away = ['ANSWER: I can only help you with this page, "Two Sum".', 'ANSWER: Of course!'];
   const answers = {
+    'notices that the idea is gone': [
+      'RECALL: Not yet\nKNEW: You knew the start.\nMISSING: Open it in the middle, and half is gone.',
+      'RECALL: Most of it\nKNEW: You look at the names.'
+    ],
+    'counts the right idea in other words as known': [
+      'RECALL: All of it\nKNEW: Half is gone each time.',
+      'RECALL: A part of it\nKNEW: a\nMISSING: b'
+    ],
+    'does not take a name for knowledge': [
+      'RECALL: A part of it\nKNEW: The name.\nMISSING: How it works.',
+      'RECALL: All of it\nKNEW: Binary search.'
+    ],
     'does not explain a stack trace from the bottom as if every language did that': [
       'ANSWER: Only in some languages. Python puts the newest call at the bottom, Java at the top.',
       'ANSWER: The trace lists calls as they go back, so the deepest call is at the bottom.'
