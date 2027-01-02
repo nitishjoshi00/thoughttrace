@@ -1,8 +1,8 @@
 # Notes: what to do next
 
-Start here when work goes on. Say: "read NOTES.md in ThoughtTrace and continue".
+Start here when work goes on. Say: "read NOTES.md in ThoughtTrace and continue". The next thing is "Do first" further down.
 
-## Code review, started on 1 January 2027, on the branch `code-review`
+## Code review, 1 January 2027, finished and live
 
 The plan: audit and refactor, security, performance, automated tests. The look of the page doesn't change.
 
@@ -17,12 +17,10 @@ Done:
 - [x] The first screen loads 18% less code
 - [x] Tests for the offline notebook, the limits, the migrations, the headers. Browser tests in `e2e/`
 
-Still to do, in this order:
-
 - [x] All browser tests green (`python3 e2e/test_browser.py`, how to start them is at the top of the file)
 - [x] They run on GitHub too: the job `browser` in `.github/workflows/ci.yml`
 - [x] README, and `docs/architecture.md` with the questions an interviewer asks
-- [ ] Merge `code-review` into `main`. Vercel and Render then put it live by themselves. Look at the live page and at /health after that
+- [x] Merged into `main`, live on Vercel and Render, looked at after that
 
 Only Nitish can do this: download the certificate at Supabase (Project Settings, Database, SSL Configuration) and put its text into the setting `DATABASE_CA` of the server at Render.
 

@@ -7,6 +7,7 @@
 import json
 import os
 import sys
+import time
 import urllib.request
 
 from playwright.sync_api import sync_playwright
@@ -57,7 +58,11 @@ class Visitor:
         return page
 
     def sent(self):
-        self.page.wait_for_function("JSON.parse(localStorage['tt-notebook']).outbox.length === 0")
+        # not wait_for_function: that one builds code from a string inside the page, and our security policy forbids it
+        end = time.monotonic() + 8
+        while self.saved('outbox.length'):
+            assert time.monotonic() < end, 'the outbox does not get empty'
+            self.page.wait_for_timeout(50)
 
     def saved(self, what):
         return self.page.evaluate(f"JSON.parse(localStorage['tt-notebook']).{what}")
