@@ -14,6 +14,8 @@ Start here when work goes on. Say: "read NOTES.md in ThoughtTrace and continue".
 
 Still open: the calendar file and "Say it out loud" on a real iPhone and a real Android phone. They were only tried in a browser on a computer.
 
+Known: when the big model is busy, the small one answers. It still explains a stack trace as if every language put the same end first, and fails that quality check about every time. Ask it alone with `node server/evals/run.js https://thoughttrace.onrender.com "stack trace"`.
+
 ## Phone view and sentences, 2 January 2027, live
 
 - [x] Two empty pages at the start on a phone: an untouched "New page" is in no list now, and a page without notes is a small card with the first words of the answer
