@@ -10,7 +10,7 @@ const { HttpError, visitor, onError } = require('./http');
 const address = (req) => ipKeyGenerator(req.get('cf-connecting-ip') || req.ip);
 
 // The database and the AI come from outside, so the tests can hand in a small database and an AI that answers at once.
-function createApp({ db, ai, mail = { on: false }, origins = [], aiPerHour = 30, aiPerAddress = aiPerHour * 6, bytesPerDay = 50e6 }) {
+function createApp({ db, ai, mail = { on: false }, origins = [], aiPerHour = 30, aiPerAddress = aiPerHour * 6, bytesPerDay = 50e6, finishesPerHour = 240 }) {
   const app = express();
   app.set('trust proxy', 1);
   app.use(helmet());
@@ -43,19 +43,21 @@ function createApp({ db, ai, mail = { on: false }, origins = [], aiPerHour = 30,
   });
 
   // Counted by notebook, because a whole office can have one address. And by address too, because a new notebook costs nothing.
-  const perHour = (limit, keyGenerator, error) =>
+  const perHour = (limit, keyGenerator, error, counts = (path) => !['/rate', '/finish'].includes(path)) =>
     rateLimit({
       windowMs: 60 * 60 * 1000,
       limit,
       keyGenerator,
-      skip: (req) => req.path === '/rate',
+      skip: (req) => !counts(req.path),
       standardHeaders: true,
       legacyHeaders: false,
       message: { error }
     });
   const limits = [
     perHour(aiPerAddress, address, 'Too many people ask the AI from your network right now. Try again later.'),
-    perHour(aiPerHour, (req) => req.visitor, `The AI answers ${aiPerHour} times an hour for each visitor. Try again later.`)
+    perHour(aiPerHour, (req) => req.visitor, `The AI answers ${aiPerHour} times an hour for each visitor. Try again later.`),
+    // the ends of sentences are counted on their own, or ten minutes of writing would use up the questions of an hour
+    perHour(finishesPerHour, address, 'Enough sentences for this hour', (path) => path === '/finish')
   ];
   const reports = require('./routes/reports')(db, mail, address);
   app.use(reports.router);

@@ -78,6 +78,12 @@ export async function stream(visitor, path, body, onText, stop) {
   return { text: text.trim(), answer: res.headers.get('x-answer'), ...(used.length && { used }) };
 }
 
+/** The rest of a sentence that somebody is writing, or nothing. */
+export async function restOf(visitor, sentence, stop) {
+  const res = await call(visitor, 'POST', '/ai/finish', sentence, either(stop, AbortSignal.timeout(5000)));
+  return (await res.json()).rest;
+}
+
 export const health = () => request(null, 'GET', '/health');
 export const stats = () => request(null, 'GET', '/stats');
 export const shared = (id) => request(null, 'GET', `/shared/${encodeURIComponent(id)}`);

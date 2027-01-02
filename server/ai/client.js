@@ -23,7 +23,7 @@ function createAi(
   let answering = null;
 
   // Opens the answer word by word. Going on to the next model is only possible before the first word, so that word is part of the attempt.
-  async function attempt(source, m, messages, { careful, ...settings }) {
+  async function attempt(source, m, messages, { careful, ...settings }, longest = patience) {
     const stream = await source.client.chat.completions.create({
       model: m.model,
       messages,
@@ -40,7 +40,7 @@ function createAi(
       timer = setTimeout(() => {
         stream.controller?.abort();
         no(new Error('no word came'));
-      }, patience);
+      }, longest);
     });
     const first = await Promise.race([words.next(), silence]).finally(() => clearTimeout(timer));
     if (first.done) throw new Error('an empty answer');
@@ -101,6 +101,24 @@ function createAi(
     throw last;
   }
 
+  // For the end of a sentence. Nobody waits for it, so if no quick model answers at once there is simply no suggestion.
+  async function quick(messages) {
+    for (const source of sources) {
+      for (const m of source.models) {
+        if (!m.quick || Math.max(m.skipUntil, source.skipUntil) > Date.now()) continue;
+        try {
+          const { words } = await attempt(source, m, messages, { max_tokens: 250, temperature: 0.2 }, 2000);
+          let whole = '';
+          for await (const word of words) whole += word;
+          return whole;
+        } catch (error) {
+          if (error.status) learn(source, m, error); // slow once is no reason to avoid it for the real questions
+        }
+      }
+    }
+    return '';
+  }
+
   // Asks every provider one small question, so that we know about a dead backup before we need it. Kept for six hours, because it costs answers.
   const check = once(async () => {
     const body = {};
@@ -121,6 +139,7 @@ function createAi(
 
   return {
     open,
+    quick,
     check,
     // For /health: who answered last, and what is wrong with the others.
     state: () => ({

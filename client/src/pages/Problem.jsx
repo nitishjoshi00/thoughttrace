@@ -302,6 +302,7 @@ function Page({ book, problem }) {
         )}
         {mine && (
           <Add
+            problem={problem}
             onAdd={(text, kind) => {
               addThought(problem.id, text, kind);
               setOpen(false);

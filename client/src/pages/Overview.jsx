@@ -79,7 +79,7 @@ function Data({ problems, before }) {
       <h2>Your notes are yours</h2>
       <p>There is no account. Your notebook belongs to this browser. The private link opens it on another device too, so keep it to yourself.</p>
       <p>
-        When you ask the AI, your page goes to a free model of another company, and that company may keep it. Leave out passwords, names, and the code
+        When you ask the AI, your page goes to a free model of another company, and that company may keep it. If you let it finish your sentences, they go there while you write. Leave out passwords, names, and the code
         of your employer.
       </p>
       {before.map((b) => (

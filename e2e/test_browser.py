@@ -118,6 +118,36 @@ def an_answer_of_the_ai_appears_and_its_picture_is_never_loaded(new):
 
 
 @check
+def sentences_are_finished_only_for_those_who_want_it(new):
+    me = new()
+    page = me.write()
+    page.type('#thought', 'maybe it does not turn')
+    page.wait_for_timeout(1300)
+    assert not [url for url in me.asked if '/ai/finish' in url], 'not a word leaves before somebody says yes'
+    page.click('text=Finish my sentences')
+    page.wait_for_selector('.ghost')
+    assert page.inner_text('.ghost').strip().endswith('and then it hit me')
+    page.press('#thought', 'Escape')
+    assert page.locator('.ghost').count() == 0
+    page.type('#thought', ' at')
+    page.wait_for_selector('.ghost')
+    page.type('#thought', ' and the')  # somebody writes the same words themselves
+    assert page.inner_text('.ghost').strip().endswith('it hit me')
+    page.press('#thought', 'Tab')
+    assert page.input_value('#thought') == 'maybe it does not turn at and then it hit me'
+    assert page.evaluate('document.activeElement.id') == 'thought'
+    page.press('#thought', 'Enter')
+    assert page.locator('.trace li').count() == 3
+
+    phone = new(viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=True)
+    page = phone.write()
+    page.click('text=Finish my sentences')
+    page.type('#thought', 'maybe it does not turn')
+    page.tap('.take')
+    assert page.input_value('#thought').endswith('hit me')
+
+
+@check
 def a_failure_of_the_ai_is_shown(new):
     page = new().write()
     page.click('.tab-explain')

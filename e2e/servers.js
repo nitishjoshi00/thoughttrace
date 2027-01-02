@@ -33,6 +33,7 @@ const USUAL = 'ANSWER: Yes, that is right. ![x](https://spy.example/?notes=secre
 const ai = {
   state: () => ({ ready: true }),
   check: async () => ({}),
+  quick: async (talk) => `${/The sentence: (.*)$/.exec(talk.at(-1).content)[1]} and then it hit me`,
   async open(talk) {
     if (weather.down) throw new Error('down');
     const asked = `${talk.at(-1).content}\n${talk[0].content}`;

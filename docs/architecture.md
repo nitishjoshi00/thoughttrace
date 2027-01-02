@@ -32,6 +32,9 @@ The AI answers 30 times an hour for each notebook and 180 times for each address
 **Can somebody's notes trick the AI?**
 They can try. The notes are marked as material and not as orders, and the AI has no tools: it can only write text. What it writes is shown without pictures, because a picture is loaded by itself and its address could carry the notes away. The security headers forbid such an address as well, so there are two locks.
 
+**You have an autocomplete. Doesn't that do the thinking for me?**
+It may finish the sentence, and not the thought. The model has to give the sentence back from its first word, and the server only takes the answer if it begins with exactly what you wrote. After "the hash map is faster because" it is told to stay silent, because what comes next is the thinking. It is off until you switch it on, because your words then go to the AI while you write. It uses only the quick models, has a limit of its own, and if it fails there is just no suggestion. See `server/ai/finish.js` and `client/src/finish.js`.
+
 **How do the tables change?**
 Each change is a numbered file in `server/db/migrations/` and runs once. Its name is written down in the same transaction, so a file has either run completely or not at all. A lock makes two servers that start together take turns. Before January 2027 the whole schema ran after every start. That locked both tables and checked every row again: 55 ms with 200,000 thoughts, and 1 ms now.
 

@@ -2,6 +2,14 @@
 
 Start here when work goes on. Say: "read NOTES.md in ThoughtTrace and continue". The next thing is "Do first" further down.
 
+## Phone view and sentences, 2 January 2027, live
+
+- [x] Two empty pages at the start on a phone: an untouched "New page" is in no list now, and a page without notes is a small card with the first words of the answer
+- [x] The kinds of pages are one row, the examples can be pushed sideways, the demo begins with three thoughts
+- [x] "Finish my sentences" under the field for thoughts (`client/src/finish.js`, `client/src/Field.jsx`, `server/ai/finish.js`). Off until somebody switches it on
+
+Still open: see it on a real iPhone and a real Android phone, with the real keyboard. Look at a week of use: do the suggestions help, or do people switch it off again?
+
 ## Code review, 1 January 2027, finished and live
 
 The plan: audit and refactor, security, performance, automated tests. The look of the page doesn't change.

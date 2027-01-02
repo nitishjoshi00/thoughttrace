@@ -28,6 +28,7 @@ An AI writes the answer in seconds. Knowing why it is right, and still knowing i
 - Every thought is an idea, a question, a dead end or a "got it". The line between them shows where you got lost.
 - Write only the name of a coding problem, or paste a link to it. It asks "Is this the one you mean?" before you start.
 - Click the title of a page and a card opens: what the problem is in easy words, what makes it tricky, a small example, how it was described, and where to read more.
+- If you want, the AI finishes the sentence you're writing. The sentence, not the thought: after "because" it leaves you alone.
 - Six **examples**, one of each kind, with every answer and a finished interview written in advance. They work even when the AI, the database and the server are all away.
 - **Ask** while you work. An answer has parts: what a friend would say first, a small example, and one question back. It stays with the page. Ask it who the president is, and it says that it can only help here. The answer arrives word by word, and looks at your older pages if they fit.
 - **Interview**: four questions about your own page, by typing or talking, and then marks out of 10.

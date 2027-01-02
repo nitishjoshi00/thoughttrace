@@ -3,6 +3,7 @@ const { createHash, randomUUID } = require('node:crypto');
 const { HttpError, uuid, text, maybeText, kind, type, difficulty } = require('../http');
 const { messages, OFF, JOBS } = require('../ai/prompt');
 const { earlier } = require('../ai/earlier');
+const { finishing, restOf } = require('../ai/finish');
 
 const MOST_THOUGHTS = 60;
 // With little thinking the model told somebody that their way doesn't work, although it does.
@@ -54,6 +55,19 @@ module.exports = (db, ai) => {
   router.post('/rate', async (req, res) => {
     await db.query('UPDATE ai_calls SET good = $1 WHERE id = $2 AND visitor = $3', [req.body?.good === true, uuid(req.body?.answer), req.visitor]);
     res.status(204).end();
+  });
+
+  // While somebody is writing. An empty answer means that there is nothing to suggest, and it is never an error:
+  // a field that complains while you think would be worse than one that doesn't help.
+  router.post('/finish', async (req, res) => {
+    const { title, thoughts, begun } = req.body || {};
+    const sentence = {
+      title: text(title, 'The title', 120),
+      thoughts: (Array.isArray(thoughts) ? thoughts : []).slice(-6).map((t) => ({ text: text(t?.text, 'A thought', 1000) })),
+      begun: text(begun, 'The sentence', 300)
+    };
+    const answer = await ai.quick(finishing(sentence)).catch(() => '');
+    res.json({ rest: restOf(sentence.begun, answer) });
   });
 
   router.post('/:job', async (req, res) => {

@@ -212,7 +212,13 @@ footer a { display: inline-block; padding: 9px 0; }
 .fold { margin-top: 10px; } .fold summary { min-height: 44px; padding: 9px 0; font-weight: 700; } .fold[open] summary { margin-bottom: 4px; } .fold a { display: inline-block; padding: 10px 0; }
 .solution { margin-top: 26px; padding-top: 8px; border-top: 1px solid var(--pencil); } .solution label { display: grid; gap: 6px; margin-top: 14px; font-weight: 700; } .solution label input { font-weight: 400; }
 .code { font: 400 15.5px/1.55 var(--code); tab-size: 2; } pre.code { margin-top: 24px; padding: 16px; border-radius: 6px; background: var(--sheet); overflow-x: auto; }
-.add { margin-top: 12px; } .add textarea { font: 400 20px/1.45 var(--hand); }
+/* the rest of a sentence, in grey behind the words. Both lie in the same place, so the field grows with whichever is longer */
+.field { position: relative; display: grid; min-width: 0; } .field > textarea, .ghost { grid-area: 1 / 1; width: 100%; } .field > textarea { height: 100%; }
+.ghost { z-index: 1; padding: 11px 14px; border: 2px solid transparent; pointer-events: none; color: var(--pencil); line-height: 1.45; white-space: pre-wrap; overflow-wrap: break-word; animation: jot .2s; } .ghost i { visibility: hidden; font-style: normal; }
+.take { position: absolute; z-index: 2; right: 10px; bottom: -13px; min-height: 28px; padding: 0 10px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--mark); color: var(--on-mark); font: 700 14.5px/1 var(--print); } .take::after { content: ""; position: absolute; inset: -14px -8px -2px; } .take kbd { font: inherit; border: 0; padding: 0; background: none; } .take span { display: none; }
+@media (hover: none) { .take kbd { display: none; } .take span { display: inline; } }
+.finishing { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 4px; font-size: 16px; color: var(--pencil); } .finishing .link { min-height: 44px; font-size: 16px; }
+.add { margin-top: 12px; } .add textarea, .add .ghost { font: 400 20px/1.45 var(--hand); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; } .tools .btn { margin-left: auto; }
 .kinds { display: flex; flex-wrap: wrap; gap: 6px; border: 0; min-width: 0; }
 .kinds label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 13px; border: 1.5px solid var(--kind); border-radius: 22px; color: var(--kind); background: var(--paper); cursor: pointer; }

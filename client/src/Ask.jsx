@@ -5,6 +5,7 @@ import { Tell } from './Broke';
 import { ask, clearTalk, rate, remind, stopAi, talkOf } from './notebook';
 import { typeOf } from './types';
 import Answer from './Answer';
+import Field from './Field';
 import Icon from './Icon';
 import Working from './Working';
 
@@ -135,13 +136,14 @@ export default function Ask({ book, problem }) {
           ))}
         </div>
         <div className="line">
-          <textarea
+          <Field
+            problem={problem}
             rows="1"
             maxLength={1000}
             value={text}
             aria-label="Your question"
             placeholder="Ask about this page"
-            onChange={(e) => setText(e.target.value)}
+            onText={setText}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();

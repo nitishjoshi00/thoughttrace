@@ -5,6 +5,7 @@ require('dotenv').config({ quiet: true });
 // and nobody had noticed. So there are several providers, each with a few models. They all speak the OpenAI format,
 // which makes a provider nothing more than an address, a key and some names. The first one that answers is used.
 // `careful` is for questions where a wrong answer does harm: the model thinks longer before it writes.
+// `quick` ones answer in well under a second. Only they may finish a sentence while somebody is writing it.
 // `pick` is for the day when all the names are gone: then the provider is asked for its list, and the first names that fit are tried.
 const providers = [
   {
@@ -17,8 +18,8 @@ const providers = [
         extra: { reasoning_effort: 'medium', include_reasoning: false },
         careful: { reasoning_effort: 'high', max_tokens: 5000 }
       },
-      { model: 'qwen/qwen3.8-27b', extra: { reasoning_effort: 'none' } },
-      { model: 'openai/gpt-oss-20b', extra: { reasoning_effort: 'low', include_reasoning: false } }
+      { model: 'qwen/qwen3.8-27b', extra: { reasoning_effort: 'none' }, quick: true },
+      { model: 'openai/gpt-oss-20b', extra: { reasoning_effort: 'low', include_reasoning: false }, quick: true }
     ],
     pick: /gpt-oss-\d+b$|qwen|llama-\d.*(instruct|versatile|instant)/i
   },
