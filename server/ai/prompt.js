@@ -77,7 +77,7 @@ const PARTS = {
   case: 'EXAMPLE: one tiny case with real things or numbers, and what should come out of it.',
   recall:
     'RECALL: exactly one of these four, and nothing else: "All of it", "Most of it", "A part of it", "Not yet". It is "All of it" if they said the one idea that everything on the page hangs on, and nothing they said is wrong. It is "Not yet" if that idea is missing or wrong, or if they say that they forgot.',
-  knew: 'KNEW: what they still knew, in one or two short sentences. Take up their words. If it was nothing, say so in half a friendly sentence and do not praise.',
+  knew: 'KNEW: only what was right, in one or two short sentences. Take up their words. Something wrong never stands here, not even as what they think. If nothing was right, say so in half a friendly sentence and do not praise.',
   missing:
     'MISSING: the one most important thing that is wrong or missing, as their page has it, in one to three short sentences. Something wrong comes before something missing. Leave this part out if it is "All of it".'
 };
@@ -419,13 +419,20 @@ A million names don't take 500,000 looks. Halve it a few times: 500,000, then 25
 ## Say it like this
 "I use binary search. The list is sorted, so one look in the middle tells me which half I can forget. That's why a million names take only about 20 looks."`
 ];
-// Somebody who got lost in a dead end, and somebody who still knew it. Without the first one the model praised everybody.
+// Somebody who got lost in a dead end, somebody who knows the words and not the idea, and somebody who still knew it.
+// Without the first two the model praised everybody.
 const RECALLED = [
   [
     `${PHONE}\n\nWhat I still know:\n<memory>\nyou go thru the names one after the other and it is fast because computer is fast\n</memory>`,
     `RECALL: Not yet
 KNEW: You remembered where you started, with one look at every name.
 MISSING: That was your dead end, because a million names were too slow. Then you thought of a phone book: open it in the middle, and half of the names are gone at once.`
+  ],
+  [
+    `${LINKS}\n\nWhat I still know:\n<memory>\na counter, and a cache. and the links get shorter with it\n</memory>`,
+    `RECALL: A part of it
+KNEW: Both words are right, a counter and a cache.
+MISSING: What the counter is good for. It doesn't make the links shorter. A number never comes twice, so nobody gets the link of somebody else, and that could happen with your six random letters.`
   ],
   [
     `${LINKS}\n\nWhat I still know:\n<memory>\nnot random. just count up and make letters from the number so nobody gets same link\n</memory>`,
@@ -496,8 +503,15 @@ function messages(job, input) {
     const last = talk.pop();
     return [{ role: 'system', content: rules }, ...shown, ...talk, { ...last, content: `${last.content}\n\n(${next(input)})` }];
   }
-  if (job === 'recall')
-    return [{ role: 'system', content: rules }, ...turns(RECALLED), you(`${mine}\n\nWhat I still know:\n<memory>\n${input.question}\n</memory>`)];
+  if (job === 'recall') {
+    const strict =
+      '(Hold it against my page, and not against the examples. If I only name the thing and do not say what happens in it, that is "A part of it" at most. Under KNEW stands only what was right.)';
+    return [
+      { role: 'system', content: rules },
+      ...turns(RECALLED),
+      you(`${mine}\n\nWhat I still know:\n<memory>\n${input.question}\n</memory>\n\n${strict}`)
+    ];
+  }
   const system = { role: 'system', content: `${rules}\n\n${mine}` };
   const wish = {
     writeup: 'Write it up.',
